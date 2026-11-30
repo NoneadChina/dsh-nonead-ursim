@@ -239,13 +239,13 @@ npm run verify:models # validate the structural contract of the 14 GLBs
   sides by *parsing* them (the snapshot that carries `op` for every tool, and `ast` for the handler),
   so parameter names, required-ness and types are all cross-checked.
 
-The most recent full run (**2026-11-26**, v0.3.18): `npm run check` green; `npm test` reports **61 items —
+The most recent full run (**2026-11-30**, v0.3.23): `npm run check` green; `npm test` reports **61 items —
 61 passed / 0 failed / 0 skipped** — the 33 Node test files, the 17 Python-dependent items and the 11
 gates all ran for real (inside a restricted sandbox this runner cannot spawn child processes —
 `spawnSync` returns `EPERM` — so the Python-dependent items degrade to SKIP with the reason recorded).
 `npm run verify:models` accepts all 14 GLB files (20.86 MB, zero findings). `npm run verify:host`
-against the running host (`dsh` / `dsh-tools` 0.2.3-alpha.2, `cordis` 4.2.0-alpha.1, `schemastery`
-3.20.0-alpha.1) reports **4/4 peer checks and 89/89** tools registered through the host's real DSL,
+against the running host (`dsh` / `dsh-tools` 0.2.3-alpha.3, `cordis` 4.2.0-alpha.2, `schemastery`
+3.20.0-alpha.2) reports **4/4 peer checks and 89/89** tools registered through the host's real DSL,
 with all six panel routes. **No end-to-end smoke run this time**: the panel was not clicked through by
 hand. Earlier evidence, the reproduction commands and the **true-robot coverage
 boundary** are recorded in [docs/test-report-2026-10-28.md](./docs/test-report-2026-10-28.md).
@@ -278,11 +278,11 @@ npm run verify:host                                          # auto-discovers a 
 node scripts/check-host-compat.mjs <node_modules | app.asar> # or an explicit host
 ```
 
-It checks the peer ranges against the installed versions, compiles **every** tool parameter schema with the host's real value-schema DSL (a rejected schema silently drops that tool), drives the host route registration, and validates the `dsh.client` declaration plus the client bundle's `__ModuleLoader__` id. Exit code `0` means this plugin works with that host. Against the current host (`@deepseek-ai/dsh` / `dsh-tools` **0.2.2-alpha.3**, `cordis` **4.0.6-alpha.2**, `schemastery` **3.18.6-alpha.2**) it reports **4/4 peer checks and 89/89 tools registered**.
+It checks the peer ranges against the installed versions, compiles **every** tool parameter schema with the host's real value-schema DSL (a rejected schema silently drops that tool), drives the host route registration, and validates the `dsh.client` declaration plus the client bundle's `__ModuleLoader__` id. Exit code `0` means this plugin works with that host. Against the current host (`@deepseek-ai/dsh` / `dsh-tools` **0.2.3-alpha.3**, `cordis` **4.2.0-alpha.2**, `schemastery` **3.20.0-alpha.2**) it reports **4/4 peer checks and 89/89 tools registered**.
 
 Both install layouts are handled. A packaged host keeps its modules in `resources/app.asar`, which plain Node cannot read, so the script re-executes itself through the host's own executable with `ELECTRON_RUN_AS_NODE=1` — the runtime the plugin actually loads in; when the well-known install locations miss, it scans the drives (this machine installs to `D:\Software\Nonead DSH Desktop`). If no host is found it falls back to the repository's own dev copy of `@deepseek-ai/dsh-tools` and **says so explicitly**, rather than quietly reporting a green result for the wrong host.
 
-Supported host ranges — every one of them is kept, none is replaced: `dsh` / `dsh-tools` `0.1.2-rc.1` → `0.2.3-alpha.2` (plus the `^0.3.0-0` reservation for the whole 0.3.x line), `cordis` `4.0.2` → `4.2.0-alpha.1`, `schemastery` `3.18.2` → `3.20.0-alpha.1`. When a new host jumps to a new prerelease family, add **one comparator for that family** to both `package.json` and the root `peerDependencies` of `package-lock.json` (semver only lets a prerelease version match a range containing a comparator with the same `major.minor.patch` tuple), then add the version to `test/host-peer-matrix.test.mjs`, which fails if any supported family loses its comparator or if the two files disagree.
+Supported host ranges — every one of them is kept, none is replaced: `dsh` / `dsh-tools` `0.1.2-rc.1` → `0.2.3-alpha.3` (plus the `^0.3.0-0` reservation for the whole 0.3.x line), `cordis` `4.0.2` → `4.2.0-alpha.2`, `schemastery` `3.18.2` → `3.20.0-alpha.2`. When a new host jumps to a new prerelease family, add **one comparator for that family** to both `package.json` and the root `peerDependencies` of `package-lock.json` (semver only lets a prerelease version match a range containing a comparator with the same `major.minor.patch` tuple), then add the version to `test/host-peer-matrix.test.mjs`, which fails if any supported family loses its comparator or if the two files disagree.
 
 The same window is declared in `engines.dsh`, with a value **identical** to the `@deepseek-ai/dsh` peer range. The new core (0.2.3-alpha.2 and later) checks a plugin's `engines.dsh` **first** and only falls back to per-peer evaluation when that field is absent, so a peers-only declaration is invisible to it. When the peer range changes, change `engines.dsh` with it (one entry in `package.json`, one in the lock root); `test/host-peer-matrix.test.mjs` asserts they agree and that the engine range covers every supported host version. To validate backward compatibility, run `npm run verify:host:legacy`, which points the same check at the repository's older dev copy (`dsh` 0.2.0-rc.2 / `cordis` 4.0.4 / `schemastery` 3.18.4).
 

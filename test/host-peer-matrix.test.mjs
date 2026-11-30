@@ -40,8 +40,11 @@ const SUPPORTED_HOST_VERSIONS = {
   // 0.2.2-rc.3 / rc.4 / rc.5：Nonead DSH Desktop 2.2.x 后续实测 —— 三个契约包（dsh-tools /
   //        dsh-client-ui-sidebar-right / dsh-client-ui-slots）在 rc.2→rc.5 之间只有 package.json
   //        变化（version 与同族内部依赖号），产物逐字节相同；它们落在 `^0.2.2-rc.2` 的同三元组内。
-  // 0.2.3-alpha.2：Nonead DSH Desktop 2.3.4 实测（cordis 4.2.0-alpha.1 / schemastery 3.20.0-alpha.1）
-  //        —— 当前宿主。三元组变成 (0,2,3)，必须单独补一条比较子。
+  // 0.2.3-alpha.2：Nonead DSH Desktop 2.3.4 实测（cordis 4.2.0-alpha.1 / schemastery 3.20.0-alpha.1）。
+  //        三元组变成 (0,2,3)，必须单独补一条比较子。
+  // 0.2.3-alpha.3：Nonead DSH Desktop 2.3.6 实测（cordis 4.2.0-alpha.2 / schemastery 3.20.0-alpha.2）
+  //        —— 当前宿主。它只是同三元组的预发布递增（alpha.2 → alpha.3），`^0.2.3-alpha.2`
+  //        已经覆盖，比较子不必再加；列进来是为了钉住“这一版确实实测过”。
   // 0.3.0：尚未发布；这是用户要求的兼容窗口上界，范围用 `^0.3.0-0` 预留**整条** 0.3.x
   //        谱系（`^0.3.0` 会把 0.3.0-rc.1 这类预发布挡在外面）。
   '@deepseek-ai/dsh': [
@@ -57,6 +60,7 @@ const SUPPORTED_HOST_VERSIONS = {
     '0.2.2-rc.4',
     '0.2.2-rc.5',
     '0.2.3-alpha.2',
+    '0.2.3-alpha.3',
     '0.3.0',
   ],
   '@deepseek-ai/dsh-tools': [
@@ -72,10 +76,11 @@ const SUPPORTED_HOST_VERSIONS = {
     '0.2.2-rc.4',
     '0.2.2-rc.5',
     '0.2.3-alpha.2',
+    '0.2.3-alpha.3',
     '0.3.0',
   ],
-  '@deepseek-ai/cordis': ['4.0.2', '4.0.4', '4.0.5-alpha.2', '4.0.6-alpha.2', '4.1.0', '4.2.0-alpha.1'],
-  '@deepseek-ai/schemastery': ['3.18.2', '3.18.4', '3.18.5-alpha.2', '3.18.6-alpha.2', '3.19.0', '3.20.0-alpha.1'],
+  '@deepseek-ai/cordis': ['4.0.2', '4.0.4', '4.0.5-alpha.2', '4.0.6-alpha.2', '4.1.0', '4.2.0-alpha.1', '4.2.0-alpha.2'],
+  '@deepseek-ai/schemastery': ['3.18.2', '3.18.4', '3.18.5-alpha.2', '3.18.6-alpha.2', '3.19.0', '3.20.0-alpha.1', '3.20.0-alpha.2'],
 }
 
 /** semver 是宿主侧的传递依赖，缺失时退回纯字符串断言（见测试 2）。 */

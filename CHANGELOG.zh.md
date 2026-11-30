@@ -6,6 +6,30 @@
 那份代码库的版本编号。此前那段历史已原样归档到 `CHANGELOG-archive.zh.md`；该文件在准备 0.1.1 时
 **已从本仓库移除**（可从导入源码的那个提交 `4c91704` 取回），并且从未进入过发布包。
 
+## [0.3.23] - 2026-11-30
+
+### 变更
+
+- **把 DSH 0.2.3-alpha.3 宿主族钉进兼容矩阵。** Nonead DSH Desktop 2.3.6 装的是
+  `@deepseek-ai/dsh` / `dsh-tools` 0.2.3-alpha.3、`cordis` 4.2.0-alpha.2、`schemastery` 3.20.0-alpha.2。
+  这一族**不需要新增比较子**：`^0.2.3-alpha.2`、`^4.2.0-alpha.1`、`^3.20.0-alpha.1` 已经放行它们 ——
+  semver 只在「范围内存在同 `major.minor.patch` 三元组的比较子」时放行预发布版本，而 alpha.3 与
+  alpha.2 同属 `0.2.3` 三元组、只是预发布标识递增。因此本版不加范围、不改代码，只把「这一版确实
+  实测过」写进矩阵，并把文档里的窗口右端点移到它。
+
+### 验证
+
+- `npm run verify:host` 对运行中的 2.3.6 宿主：**4/4 项 peer、`engines.dsh`、89/89 工具**、六条面板路由、
+  注册上报、`dsh.client` 与 bundle 契约全部通过。
+- 本插件绑定的 8 个包（dsh、dsh-tools、`dsh-client-ui-sidebar-right`、`dsh-client-ui-slots`、
+  `dsh-client-modules`、`dsh-app-boot`、cordis、schemastery）在 0.2.3-alpha.2 → alpha.3 之间逐文件比对：
+  `cordis` 4.2.0-alpha.2 与 `schemastery` 3.20.0-alpha.2 **只有 `package.json` 变化**（产物逐字节相同）。
+- 对 `v0.2.3-alpha.2` 升级指南 30 项做了与本插件相关的契约复核：`dsh-tools` 的 `defineTool` 保留，只改了
+  两个本插件未引用的错误类名；六个 `sidebar.right.*` slot 名与 tab-registry 的 `register` 形状未变
+  （`tab-registry.d.ts` 唯一差异是类型导入多了 `/client` 后缀）；本插件不 import 任何 `@deepseek-ai/*`
+  客户端包，结构选择器也只命中自己的 `ursim-twin-*` 节点，因此 slot 包裹层与 React 19 的改动不适用。
+- `npm run check`、`npm test`、`npm run verify:models` 均通过。
+
 ## [0.3.22] - 2026-11-27
 
 ### 修复

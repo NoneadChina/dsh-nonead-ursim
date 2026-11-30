@@ -8,6 +8,34 @@ history was archived verbatim to `CHANGELOG-archive.md`; the file was **removed 
 while preparing 0.1.1 (it is recoverable from the commit that imported the source, `4c91704`) and was
 never part of the published tarball.
 
+## [0.3.23] - 2026-11-30
+
+### Changed
+
+- **Pinned the DSH 0.2.3-alpha.3 host family into the compatibility matrix.** Nonead DSH Desktop
+  2.3.6 ships `@deepseek-ai/dsh` / `dsh-tools` 0.2.3-alpha.3, `cordis` 4.2.0-alpha.2 and
+  `schemastery` 3.20.0-alpha.2. No comparator was needed: `^0.2.3-alpha.2`, `^4.2.0-alpha.1` and
+  `^3.20.0-alpha.1` already admit those builds, because semver lets a prerelease match only when the
+  range contains a comparator with the same `major.minor.patch` tuple — and alpha.3 is the same
+  `0.2.3` tuple one prerelease step later. This release therefore adds no new range and changes no
+  code; it records that the family was tested and moves the documented window to it.
+
+### Verified
+
+- `npm run verify:host` against the running 2.3.6 host: **4/4 peer checks, `engines.dsh`, 89/89 tools**,
+  all six panel routes, the registration report and the `dsh.client`/bundle contract pass.
+- Artifact review, file by file, of the eight packages this plugin binds to (dsh, dsh-tools,
+  `dsh-client-ui-sidebar-right`, `dsh-client-ui-slots`, `dsh-client-modules`, `dsh-app-boot`, cordis,
+  schemastery) across 0.2.3-alpha.2 → alpha.3: `cordis` 4.2.0-alpha.2 and `schemastery` 3.20.0-alpha.2
+  change **only `package.json`** (their artifacts are byte-identical).
+- Contract review of the 30 items in the `v0.2.3-alpha.2` upgrade guides, focused on what this plugin
+  touches: `dsh-tools` keeps `defineTool` and only renames two unused error classes; the six
+  `sidebar.right.*` slot names and the tab-registry `register` shape are unchanged (the only diff in
+  `tab-registry.d.ts` is a type import that gained a `/client` suffix); this plugin imports no
+  `@deepseek-ai/*` client package and its structural selectors only match its own `ursim-twin-*`
+  nodes, so the slot-wrapper and React 19 changes do not apply.
+- `npm run check`, `npm test` and `npm run verify:models` all pass.
+
 ## [0.3.22] - 2026-11-27
 
 ### Fixed
