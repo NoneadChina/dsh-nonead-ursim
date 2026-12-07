@@ -17,8 +17,12 @@ never part of the published tarball.
   been created at that same commit and `package.json` still said `0.3.23`. The two together meant no
   0.3.24 release could ever be published, so the version number sat one publish behind its own tag.
   This release moves the version line — `package.json`, `package-lock.json` and both changelogs — to
-  `0.3.24`. **No source, schema, prompt, test or asset file changed**, so the payload is identical to
-  0.3.23 apart from the version string: treat this as a packaging fix, not a new feature set.
+  `0.3.24`. **No source, schema, prompt, test or asset file changed**: compared with 0.3.23 the payload
+  differs only in the version line, the two changelog entries and the README regression record. Four
+  files that 0.3.23 shipped with LF endings (`LICENSE`, `lib/index.js`, `lib/tool-defs.js`,
+  `python/ur_sim.py`) are packed here with the CRLF endings of a Windows `core.autocrlf=true` checkout,
+  so normalise line endings before a byte-for-byte diff. Treat this as a packaging fix, not a new
+  feature set.
 
 ### Verified
 
