@@ -239,13 +239,13 @@ npm run verify:models # validate the structural contract of the 14 GLBs
   sides by *parsing* them (the snapshot that carries `op` for every tool, and `ast` for the handler),
   so parameter names, required-ness and types are all cross-checked.
 
-The most recent full run (**2026-11-30**, v0.3.23): `npm run check` green; `npm test` reports **61 items —
+The most recent full run (**2026-12-07**, v0.3.24): `npm run check` green; `npm test` reports **61 items —
 61 passed / 0 failed / 0 skipped** — the 33 Node test files, the 17 Python-dependent items and the 11
 gates all ran for real (inside a restricted sandbox this runner cannot spawn child processes —
 `spawnSync` returns `EPERM` — so the Python-dependent items degrade to SKIP with the reason recorded).
 `npm run verify:models` accepts all 14 GLB files (20.86 MB, zero findings). `npm run verify:host`
-against the running host (`dsh` / `dsh-tools` 0.2.3-alpha.3, `cordis` 4.2.0-alpha.2, `schemastery`
-3.20.0-alpha.2) reports **4/4 peer checks and 89/89** tools registered through the host's real DSL,
+against the running host (`dsh` / `dsh-tools` 0.2.3-alpha.4, `cordis` 4.2.0-alpha.3, `schemastery`
+3.20.0-alpha.3) reports **4/4 peer checks and 89/89** tools registered through the host's real DSL,
 with all six panel routes. **No end-to-end smoke run this time**: the panel was not clicked through by
 hand. Earlier evidence, the reproduction commands and the **true-robot coverage
 boundary** are recorded in [docs/test-report-2026-10-28.md](./docs/test-report-2026-10-28.md).

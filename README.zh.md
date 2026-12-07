@@ -228,11 +228,11 @@ npm run verify:models # 校验 14 个 GLB 的结构契约
   解释器没有 `numpy` 时，依赖 Python 的项会以
   **SKIP + 原因**出现，绝不会显示成通过。
 
-最近一次完整回归（**2026-11-30**，v0.3.23）的实测结论：`npm run check` 全通过；`npm test` 报 **61 项 ——
+最近一次完整回归（**2026-12-07**，v0.3.24）的实测结论：`npm run check` 全通过；`npm test` 报 **61 项 ——
 61 通过 / 0 失败 / 0 跳过** —— 33 个 Node 测试文件、17 项依赖 Python 的用例与 11 道门禁全部真实跑过
 （在受限沙箱里运行器起不了子进程：`spawnSync` 返回 `EPERM`，那些依赖 Python 的项会带原因降级为 SKIP）。
 `npm run verify:models` 接受全部 14 个 GLB（20.86 MB，0 条问题）。`npm run verify:host` 对运行中的宿主
-（`dsh` / `dsh-tools` 0.2.3-alpha.3、`cordis` 4.2.0-alpha.2、`schemastery` 3.20.0-alpha.2）报告
+（`dsh` / `dsh-tools` 0.2.3-alpha.4、`cordis` 4.2.0-alpha.3、`schemastery` 3.20.0-alpha.3）报告
 **4/4 项 peer 通过 + 89/89** 工具经宿主真实 DSL 注册、6 条面板路由齐全。**本版没有做端到端冒烟**：
 面板交互未人工点验。此前的证据、复现命令与**真机未覆盖边界**见
 [docs/test-report-2026-10-28.md](./docs/test-report-2026-10-28.md)。

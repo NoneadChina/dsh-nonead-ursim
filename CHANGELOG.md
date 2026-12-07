@@ -8,6 +8,27 @@ history was archived verbatim to `CHANGELOG-archive.md`; the file was **removed 
 while preparing 0.1.1 (it is recoverable from the commit that imported the source, `4c91704`) and was
 never part of the published tarball.
 
+## [0.3.24] - 2026-12-07
+
+### Changed
+
+- **Re-issued the 0.3.23 build under a corrected version line.** The published `0.3.23` tarball was
+  packed from commit `dfc7182` (its `gitHead` records exactly that commit), while `v0.3.24` had already
+  been created at that same commit and `package.json` still said `0.3.23`. The two together meant no
+  0.3.24 release could ever be published, so the version number sat one publish behind its own tag.
+  This release moves the version line — `package.json`, `package-lock.json` and both changelogs — to
+  `0.3.24`. **No source, schema, prompt, test or asset file changed**, so the payload is identical to
+  0.3.23 apart from the version string: treat this as a packaging fix, not a new feature set.
+
+### Verified
+
+- `npm run check` (39 checks), `npm test` (50 suites + 11 gates) and `npm run verify:host` against the
+  running Nonead DSH Desktop 2.3.6 host — `@deepseek-ai/dsh` / `dsh-tools` **0.2.3-alpha.4**, `cordis`
+  4.2.0-alpha.3, `schemastery` 3.20.0-alpha.3 — all green: 4/4 peer checks, `engines.dsh`, **89/89
+  tools** registered through the host's real DSL, and all six twin panel routes present.
+- `npm publish --dry-run` packs `dsh-nonead-ursim-0.3.24.tgz` with the `prepublishOnly` gate green, so
+  the upload path is proven before the real publish.
+
 ## [0.3.23] - 2026-11-30
 
 ### Changed
