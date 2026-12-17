@@ -197,7 +197,19 @@ The plugin needs a usable Python and a few dependencies (`numpy`, `paramiko`) to
 pip install -r requirements.txt
 ```
 
-`pythonBin` (default `python`), `commandTimeoutMs` (motion/script timeout, default `60000`), and `connectTimeoutMs` (first-connect timeout, default `30000`) in `cordis.patch.yml` can all be overridden per deployment. If `python` is not on PATH, use an absolute path, e.g. `"C:\\Python312\\python.exe"` or `"/usr/bin/python3"`.
+`pythonBin` (default `python`), `commandTimeoutMs` (motion/script timeout, default `60000`), and `connectTimeoutMs` (first-connect timeout, default `30000`) in `cordis.patch.yml` can all be overridden per deployment.
+
+The **default `python` means auto-detect**, not “the executable named python must exist”: the plugin
+probes, in order, `DSH_URSIM_PYTHON` → `UR_PYTHON` → `PYTHON` → `python3` → `python` → `py -3`
+(Windows; resolved to the real `sys.executable`) → the DSH desktop runtime under
+`<DSH_HOME>/dsh-runtimes/<runtime>/dependencies/python/`, and only accepts an interpreter that
+starts, imports `numpy`, and is Python ≥ 3.8. This is what keeps the simulation switch working on
+Windows machines where `python` is the Microsoft Store App Execution Alias stub: that stub exits
+**9009** with “Python was not found…”, which used to surface as `UR worker exited (code=9009)`.
+
+Set `pythonBin` to any other value (e.g. `"C:\\Python312\\python.exe"` or `"/usr/bin/python3"`) to
+pin a specific interpreter. A pinned interpreter that fails the probe is reported with the probe's
+reason (and the candidate list) instead of being silently replaced.
 
 > ⚠️ **The dependencies must be installed for the interpreter the worker actually uses (a real trap)**
 > `lib/worker.js` points `PYTHONPATH` at the plugin's `python/` directory, and CPython imports
@@ -218,7 +230,7 @@ Verify the plugin and Python runtime without touching a real robot:
 
 ```sh
 npm run test:python   # python ur_worker.py --selfcheck: verify Python/numpy/paramiko/URBasic/RTDE config
-npm test              # run all 49 test files AND every check gate (see below), then summarise
+npm test              # run all 51 test files AND every check gate (see below), then summarise
 npm run test:node     # Node-side only: skips the test files *and* the gates that need Python
 npm run check         # all static + cross-language gates without running the test files
 npm run verify:host   # validate every tool schema through the host's real value-schema DSL, plus peer ranges
@@ -227,9 +239,9 @@ npm run verify:models # validate the structural contract of the 14 GLBs
 
 `npm test` runs two kinds of thing, and both must pass:
 
-- **49 test files** under `test/` (e2e protocol self-check, approval gate, simulation routes, client
+- **51 test files** under `test/` (e2e protocol self-check, approval gate, simulation routes, client
   state machine, FK, vendored-library regressions) — enumerated from `test/test-manifest.json`
-  (Python-dependent 17 / Node-only 32), which `check:manifest` keeps honest so a Python-using file can
+  (Python-dependent 17 / Node-only 34), which `check:manifest` keeps honest so a Python-using file can
   never be silently unlisted.
 - **11 check gates**: `check-test-manifest` / `check-package-metadata` / `check-client-bundle` /
   `check-doc-tools` / `tool-matrix` / `check-doc-links` (Node) and `check-worker-ops` /
@@ -239,15 +251,17 @@ npm run verify:models # validate the structural contract of the 14 GLBs
   sides by *parsing* them (the snapshot that carries `op` for every tool, and `ast` for the handler),
   so parameter names, required-ness and types are all cross-checked.
 
-The most recent full run (**2026-11-30**, v0.3.23): `npm run check` green; `npm test` reports **61 items —
-61 passed / 0 failed / 0 skipped** — the 33 Node test files, the 17 Python-dependent items and the 11
+The most recent full run (**2026-12-17**, v0.3.26): `npm run check` green; `npm test` reports **62 items —
+62 passed / 0 failed / 0 skipped** — the 34 Node test files, the 17 Python-dependent items and the 11
 gates all ran for real (inside a restricted sandbox this runner cannot spawn child processes —
 `spawnSync` returns `EPERM` — so the Python-dependent items degrade to SKIP with the reason recorded).
 `npm run verify:models` accepts all 14 GLB files (20.86 MB, zero findings). `npm run verify:host`
-against the running host (`dsh` / `dsh-tools` 0.2.3-alpha.3, `cordis` 4.2.0-alpha.2, `schemastery`
-3.20.0-alpha.2) reports **4/4 peer checks and 89/89** tools registered through the host's real DSL,
-with all six panel routes. **No end-to-end smoke run this time**: the panel was not clicked through by
-hand. Earlier evidence, the reproduction commands and the **true-robot coverage
+against the rc.3 host (`dsh` / `dsh-tools` 0.3.0-rc.3, `cordis` 4.2.1, `schemastery` 3.20.1 — unpacked
+from the Nonead DSH Desktop 3.0.4 `vendor/dsh-runtime/0.3.0-rc.3` tarballs) reports **4/4 peer checks
+and 89/89** tools registered through the host's real DSL, with all six panel routes; against the host
+installed on this machine (`dsh` / `dsh-tools` 0.2.3-alpha.4, `cordis` 4.2.0-alpha.3, `schemastery`
+3.20.0-alpha.3) the same check also passes. **No end-to-end smoke run this time**: the panel was not
+clicked through by hand. Earlier evidence, the reproduction commands and the **true-robot coverage
 boundary** are recorded in [docs/test-report-2026-10-28.md](./docs/test-report-2026-10-28.md).
 
 > `scripts/pdf-extract2.py` extracts text from `ScriptManual/*.pdf` into
@@ -278,11 +292,11 @@ npm run verify:host                                          # auto-discovers a 
 node scripts/check-host-compat.mjs <node_modules | app.asar> # or an explicit host
 ```
 
-It checks the peer ranges against the installed versions, compiles **every** tool parameter schema with the host's real value-schema DSL (a rejected schema silently drops that tool), drives the host route registration, and validates the `dsh.client` declaration plus the client bundle's `__ModuleLoader__` id. Exit code `0` means this plugin works with that host. Against the current host (`@deepseek-ai/dsh` / `dsh-tools` **0.2.3-alpha.3**, `cordis` **4.2.0-alpha.2**, `schemastery` **3.20.0-alpha.2**) it reports **4/4 peer checks and 89/89 tools registered**.
+It checks the peer ranges against the installed versions, compiles **every** tool parameter schema with the host's real value-schema DSL (a rejected schema silently drops that tool), drives the host route registration, and validates the `dsh.client` declaration plus the client bundle's `__ModuleLoader__` id. Exit code `0` means this plugin works with that host. Against the rc.3 host (`@deepseek-ai/dsh` / `dsh-tools` **0.3.0-rc.3**, `cordis` **4.2.1**, `schemastery` **3.20.1**) it reports **4/4 peer checks and 89/89 tools registered**; the same check passes against the host installed on this machine (`dsh` / `dsh-tools` **0.2.3-alpha.4**, `cordis` **4.2.0-alpha.3**, `schemastery` **3.20.0-alpha.3**).
 
 Both install layouts are handled. A packaged host keeps its modules in `resources/app.asar`, which plain Node cannot read, so the script re-executes itself through the host's own executable with `ELECTRON_RUN_AS_NODE=1` — the runtime the plugin actually loads in; when the well-known install locations miss, it scans the drives (this machine installs to `D:\Software\Nonead DSH Desktop`). If no host is found it falls back to the repository's own dev copy of `@deepseek-ai/dsh-tools` and **says so explicitly**, rather than quietly reporting a green result for the wrong host.
 
-Supported host ranges — every one of them is kept, none is replaced: `dsh` / `dsh-tools` `0.1.2-rc.1` → `0.2.3-alpha.3` (plus the `^0.3.0-0` reservation for the whole 0.3.x line), `cordis` `4.0.2` → `4.2.0-alpha.2`, `schemastery` `3.18.2` → `3.20.0-alpha.2`. When a new host jumps to a new prerelease family, add **one comparator for that family** to both `package.json` and the root `peerDependencies` of `package-lock.json` (semver only lets a prerelease version match a range containing a comparator with the same `major.minor.patch` tuple), then add the version to `test/host-peer-matrix.test.mjs`, which fails if any supported family loses its comparator or if the two files disagree.
+Supported host ranges — every one of them is kept, none is replaced: `dsh` / `dsh-tools` `0.1.2-rc.1` → `0.3.0-rc.3` (the `^0.3.0-0` reservation already covers the whole 0.3.x line), `cordis` `4.0.2` → `4.2.1`, `schemastery` `3.18.2` → `3.20.1`. The 0.3.0-rc.3 / 4.2.1 / 3.20.1 build needed no new comparator: `^0.3.0-0`, `^4.2.0-alpha.1` and `^3.20.0-alpha.1` already admit it. When a new host jumps to a new prerelease family, add **one comparator for that family** to both `package.json` and the root `peerDependencies` of `package-lock.json` (semver only lets a prerelease version match a range containing a comparator with the same `major.minor.patch` tuple), then add the version to `test/host-peer-matrix.test.mjs`, which fails if any supported family loses its comparator or if the two files disagree.
 
 The same window is declared in `engines.dsh`, with a value **identical** to the `@deepseek-ai/dsh` peer range. The new core (0.2.3-alpha.2 and later) checks a plugin's `engines.dsh` **first** and only falls back to per-peer evaluation when that field is absent, so a peers-only declaration is invisible to it. When the peer range changes, change `engines.dsh` with it (one entry in `package.json`, one in the lock root); `test/host-peer-matrix.test.mjs` asserts they agree and that the engine range covers every supported host version. To validate backward compatibility, run `npm run verify:host:legacy`, which points the same check at the repository's older dev copy (`dsh` 0.2.0-rc.2 / `cordis` 4.0.4 / `schemastery` 3.18.4).
 

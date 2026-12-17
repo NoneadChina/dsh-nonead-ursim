@@ -20,6 +20,7 @@ import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { AUTO_PYTHON, resolvePythonBin } from '../lib/python-bin.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const testDir = join(root, 'test');
@@ -56,26 +57,44 @@ const PYTHON_DEPENDENT = new Set(manifest.pythonDependent);
  * **执行**（而不是跳过）并以失败收场，`npm test` 的结论就变成了"插件坏了"——实际只是环境
  * 没装依赖。`ur_worker.py` 顶层就 `import numpy`，所以这里以"能否 import numpy"为准；
  * paramiko 只有 list_programs 用得到，缺失时给一条提示但仍视为可用。
+ *
+ * ⚠️ 解释器**不再由本脚本各写一份**（`UR_PYTHON || PYTHON || 'python'`）：Windows 上
+ * `python` 常常只是 Store 执行别名桩（exit 9009），那些用例会因此被整批跳过 —— 而
+ * `--skip-python` 之外的跳过本来就不该发生。这里复用插件自己的解析器
+ * （`lib/python-bin.js`），并把选中的解释器通过 `UR_PYTHON` 与 `PYTHON` 两条都传给每个
+ * 测试子进程 —— 测试里两种读法都有（`process.env.UR_PYTHON` 与 `process.env.PYTHON ?? 'python'`），
+ * 否则"父进程探到了内置运行时、子进程仍去敲 `python`"会得到一堆假失败。
  */
+let childEnv = process.env;
+let pythonInvocation = null;
+
 function probePython() {
-  // `UR_PYTHON` 在前：README 与 test/selftest.test.mjs 一直是这样约定的
-  // （`UR_PYTHON || PYTHON || 'python'`）。
-  const bin = process.env.UR_PYTHON ?? process.env.PYTHON ?? 'python';
-  const probe = 'import numpy; print("ok")';
-  const r = spawnSync(bin, ['-c', probe], { encoding: 'utf8' });
-  if (r.status !== 0) {
-    const why = (r.stderr ?? '').trim().split('\n').pop() ?? '';
+  const configured = process.env.UR_PYTHON ?? process.env.PYTHON ?? AUTO_PYTHON;
+  try {
+    pythonInvocation = resolvePythonBin({
+      configured,
+      env: process.env,
+      log: (message) => console.log(`note  ${message}`),
+    });
+  } catch (e) {
+    console.log(`note  找不到可用的 Python 解释器：${e.message}`);
     console.log(
-      `note  ${bin} 不能 import numpy${why ? `（${why}）` : ''}：跳过需要 Python 的用例。` +
-        '\n      这是环境问题，不是插件缺陷。装依赖或指定解释器：' +
+      '      这是环境问题，不是插件缺陷。装依赖或指定解释器：' +
         '\n        pip install -r requirements.txt' +
         '\n        UR_PYTHON=C:\\Python312\\python.exe npm test',
     );
     return false;
   }
-  const p = spawnSync(bin, ['-c', 'import paramiko'], { encoding: 'utf8' });
+  childEnv = { ...process.env, UR_PYTHON: pythonInvocation.bin, PYTHON: pythonInvocation.bin };
+  const p = spawnSync(
+    pythonInvocation.bin,
+    [...pythonInvocation.args, '-c', 'import paramiko'],
+    { encoding: 'utf8', env: process.env },
+  );
   if (p.status !== 0) {
-    console.log(`note  ${bin} 没有 paramiko：ursim_list_programs 的 SSH 用例会失败（其余用例不受影响）`);
+    console.log(
+      `note  ${pythonInvocation.bin} 没有 paramiko：ursim_list_programs 的 SSH 用例会失败（其余用例不受影响）`,
+    );
   }
   return true;
 }
@@ -105,7 +124,7 @@ for (const file of files) {
   process.stdout.write(`\n── ${file} ──\n`);
   const r = spawnSync(process.execPath, [join(testDir, file)], {
     stdio: 'inherit',
-    env: process.env,
+    env: childEnv,
   });
   results.push({
     file,
@@ -137,7 +156,9 @@ const CHECKS = [
   { name: 'python scripts/check-new-ops.py', needsPython: true, needsDeps: true },
 ];
 
-const pythonBin = process.env.UR_PYTHON ?? process.env.PYTHON ?? 'python';
+// 与上面的 `probePython()` 用同一个解释器；`hasPython === false` 时这些检查已被跳过。
+const pythonBin = pythonInvocation?.bin ?? process.env.UR_PYTHON ?? process.env.PYTHON ?? AUTO_PYTHON;
+const pythonArgs = pythonInvocation?.args ?? [];
 for (const check of CHECKS) {
   const label = check.name;
   if (check.needsPython && skipPython) {
@@ -150,7 +171,7 @@ for (const check of CHECKS) {
   }
   process.stdout.write(`\n── ${label} ──\n`);
   const r = check.needsPython
-    ? spawnSync(pythonBin, [check.name.split(' ')[1]], { stdio: 'inherit', env: process.env })
+    ? spawnSync(pythonBin, [...pythonArgs, check.name.split(' ')[1]], { stdio: 'inherit', env: childEnv })
     : spawnSync(check.bin, check.args, { stdio: 'inherit', env: process.env });
   results.push({
     file: label,

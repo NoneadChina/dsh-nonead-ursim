@@ -5,8 +5,12 @@
     - id: nonead-ursim
       name: 'dsh-nonead-ursim'
       config:
-        # 用于启动 python/ur_worker.py 的解释器；可改为绝对路径，例如
-        # 'C:\\Python312\\python.exe' 或 '/usr/bin/python3'。
+        # 用于启动 python/ur_worker.py 的解释器。
+        # 缺省 'python' = **自动探测**：依次尝试 DSH_URSIM_PYTHON / UR_PYTHON / PYTHON 环境变量、
+        # python3、python、py -3（Windows）、DSH 内置运行时；只接受能 import numpy 的 Python 3.8+，
+        # 所以 Windows 上指向 Microsoft Store 的 python.exe 别名桩（exit 9009）会被跳过。
+        # 写任何其它值（如 'C:\\Python312\\python.exe' 或 '/usr/bin/python3'）= 硬要求，
+        # 该解释器不可用时直接报错并给出原因，不会悄悄换成别的。
         pythonBin: 'python'
         # 单条运动/脚本命令的执行超时（毫秒）。机器人到位的确认轮询在此上限内。
         commandTimeoutMs: 60000

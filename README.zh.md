@@ -184,7 +184,17 @@ dsh plugin --profile web add dsh-nonead-ursim
 pip install -r requirements.txt
 ```
 
-`cordis.patch.yml` 中的 `pythonBin`（默认 `python`）、`commandTimeoutMs`（运动/脚本超时，默认 60000）、`connectTimeoutMs`（首次连接超时，默认 30000）都可按部署覆盖。若 `python` 不在 PATH，改成绝对路径，例如 `"C:\\Python312\\python.exe"` 或 `"/usr/bin/python3"`。
+`cordis.patch.yml` 中的 `pythonBin`（默认 `python`）、`commandTimeoutMs`（运动/脚本超时，默认 60000）、`connectTimeoutMs`（首次连接超时，默认 30000）都可按部署覆盖。
+
+**缺省的 `python` 表示「自动探测」，不是「必须有一个叫 python 的可执行文件」**：插件按顺序探测
+`DSH_URSIM_PYTHON` → `UR_PYTHON` → `PYTHON` → `python3` → `python` → `py -3`（Windows；先解析成它
+真正要跑的 `sys.executable`）→ `<DSH_HOME>/dsh-runtimes/<runtime>/dependencies/python/` 下的 DSH
+内置运行时，只接受能启动、能 `import numpy`、版本 ≥ 3.8 的解释器。Windows 上 `python` 是 Microsoft
+Store 执行别名桩时，仿真开关就是靠这条链路才能用 —— 那个桩只打印「Python was not found…」并以
+**9009** 退出，旧版本会把这件事报成 `UR worker exited (code=9009)`。
+
+把 `pythonBin` 写成任何其它值（例如 `"C:\\Python312\\python.exe"` 或 `"/usr/bin/python3"`）就是钉死
+一个解释器；它探测失败时会连同探测原因（以及候选清单）一起报错，不会被悄悄换成别的。
 
 > ⚠️ **依赖必须装在 worker 用的那个解释器里（一个真实的坑）**
 > `lib/worker.js` 会把 `PYTHONPATH` 指向插件的 `python/` 目录，而 CPython 启动时会 import 该目录下的
@@ -203,37 +213,39 @@ pip install -r requirements.txt
 
 ```sh
 npm run test:python   # python ur_worker.py --selfcheck：校验 Python/numpy/paramiko/URBasic/RTDE 配置
-npm test              # 跑全部 49 个测试文件 **以及全部门禁脚本**，最后汇总
+npm test              # 跑全部 51 个测试文件 **以及全部门禁脚本**，最后汇总
 npm run test:node     # 只跑 Node 侧：跳过需要 Python 的测试文件**与门禁**
 npm run check         # 只跑静态 + 跨语言门禁，不跑测试文件
 npm run verify:host   # 用宿主真实的 schema DSL 校验全部工具注册与 peer 版本
 npm run verify:models # 校验 14 个 GLB 的结构契约
 ```
 
-`npm run verify:host` 用宿主**真实**的 value-schema DSL 编译全部工具参数、驱动宿主路由注册，并校验 `dsh.client` 声明与客户端 bundle 的 `__ModuleLoader__` id；退出码 `0` 表示插件与该宿主可用。对运行中的宿主（`@deepseek-ai/dsh` / `dsh-tools` **0.2.3-alpha.3**、`cordis` **4.2.0-alpha.2**、`schemastery` **3.20.0-alpha.2**）实测报告 **4/4 项 peer 通过 + 89/89 工具注册**。
+`npm run verify:host` 用宿主**真实**的 value-schema DSL 编译全部工具参数、驱动宿主路由注册，并校验 `dsh.client` 声明与客户端 bundle 的 `__ModuleLoader__` id；退出码 `0` 表示插件与该宿主可用。对 rc.3 宿主（`@deepseek-ai/dsh` / `dsh-tools` **0.3.0-rc.3**、`cordis` **4.2.1**、`schemastery` **3.20.1**，取自 Nonead DSH Desktop 3.0.4 `vendor/dsh-runtime/0.3.0-rc.3` 的 tarball）实测报告 **4/4 项 peer 通过 + 89/89 工具注册**；对本机已装宿主（`dsh` / `dsh-tools` **0.2.3-alpha.4**、`cordis` **4.2.0-alpha.3**、`schemastery` **3.20.0-alpha.3**）同样全部通过。
 
 两种安装形态都支持：打包宿主的模块在 `resources/app.asar` 里，普通 Node 读不到，脚本会用宿主自己的可执行文件加 `ELECTRON_RUN_AS_NODE=1` 重跑自己（也就是插件实际加载的运行时）；常见安装位置找不到时逐盘扫描（本机装在 `D:\Software\Nonead DSH Desktop`）。若最终只能用仓库自带的 `@deepseek-ai/dsh-tools` dev 副本，会**明确标注**，而不是悄悄给出一个绿的结果。
 
-受支持的宿主范围 —— 逐条保留、不替换：`dsh` / `dsh-tools` `0.1.2-rc.1` → `0.2.3-alpha.3`（并向 `0.3.x` 全谱系预留 `^0.3.0-0`），`cordis` `4.0.2` → `4.2.0-alpha.2`，`schemastery` `3.18.2` → `3.20.0-alpha.2`。宿主升到新的预发布族时，给 `package.json` 与 `package-lock.json` 根条目的 `peerDependencies` **各补一条该族的比较子**（semver 只放行「范围内存在同 `major.minor.patch` 三元组比较子」的预发布版本），再把版本加进 `test/host-peer-matrix.test.mjs` —— 任何受支持族丢了比较子、或两个文件不一致，它都会失败。
+受支持的宿主范围 —— 逐条保留、不替换：`dsh` / `dsh-tools` `0.1.2-rc.1` → `0.3.0-rc.3`（`^0.3.0-0` 已预留整条 `0.3.x` 谱系），`cordis` `4.0.2` → `4.2.1`，`schemastery` `3.18.2` → `3.20.1`。0.3.0-rc.3 / 4.2.1 / 3.20.1 这一族不需要补比较子：`^0.3.0-0`、`^4.2.0-alpha.1`、`^3.20.0-alpha.1` 已经放行。宿主升到新的预发布族时，给 `package.json` 与 `package-lock.json` 根条目的 `peerDependencies` **各补一条该族的比较子**（semver 只放行「范围内存在同 `major.minor.patch` 三元组比较子」的预发布版本），再把版本加进 `test/host-peer-matrix.test.mjs` —— 任何受支持族丢了比较子、或两个文件不一致，它都会失败。
 
 同一份窗口还写在 `engines.dsh` 里，取值与 `@deepseek-ai/dsh` 的 peer 范围**完全一致**。原因是新核心（0.2.3-alpha.2 起）判定插件兼容性时**先读 `engines.dsh`**，只有它未声明才回落到逐个 peer —— 只写 peer 会被这套门禁跳过。改动 peer 范围时必须同步改 `engines.dsh`（`package.json` 与 lock 根条目各一处），`test/host-peer-matrix.test.mjs` 会检查两者一致且覆盖全部受支持宿主版本。想验证“向下兼容”时用 `npm run verify:host:legacy`：它拿仓库自带的旧 dev 副本（`dsh` 0.2.0-rc.2 / `cordis` 4.0.4 / `schemastery` 3.18.4）跑同一条检查。
 
 `npm test` 跑两类东西，两类都必须过：
 
-- **49 个测试文件**（端到端协议自检、审批门禁、仿真路由、客户端状态机、FK、vendored 库回归）。
-  名单来自 `test/test-manifest.json`（依赖 Python 17 / 仅 Node 33，合计 50 个测试文件），并由 `check:manifest` 保证"会调用 Python 的用例"不会被漏登记。
+- **51 个测试文件**（端到端协议自检、审批门禁、仿真路由、客户端状态机、FK、vendored 库回归）。
+  名单来自 `test/test-manifest.json`（依赖 Python 17 / 仅 Node 34，合计 51 个测试文件），并由 `check:manifest` 保证"会调用 Python 的用例"不会被漏登记。
 - **11 个门禁脚本**：`check-test-manifest` / `check-package-metadata` / `check-client-bundle` /
   `check-doc-tools` / `tool-matrix` / `check-doc-links`（Node），以及 `check-worker-ops` /
   `check-tool-params` / `check-rtde-recipe` / `check-approval-gate` / `check-new-ops`（Python）。
   解释器没有 `numpy` 时，依赖 Python 的项会以
   **SKIP + 原因**出现，绝不会显示成通过。
 
-最近一次完整回归（**2026-11-30**，v0.3.23）的实测结论：`npm run check` 全通过；`npm test` 报 **61 项 ——
-61 通过 / 0 失败 / 0 跳过** —— 33 个 Node 测试文件、17 项依赖 Python 的用例与 11 道门禁全部真实跑过
+最近一次完整回归（**2026-12-17**，v0.3.26）的实测结论：`npm run check` 全通过；`npm test` 报 **62 项 ——
+62 通过 / 0 失败 / 0 跳过** —— 34 个 Node 测试文件、17 项依赖 Python 的用例与 11 道门禁全部真实跑过
 （在受限沙箱里运行器起不了子进程：`spawnSync` 返回 `EPERM`，那些依赖 Python 的项会带原因降级为 SKIP）。
-`npm run verify:models` 接受全部 14 个 GLB（20.86 MB，0 条问题）。`npm run verify:host` 对运行中的宿主
-（`dsh` / `dsh-tools` 0.2.3-alpha.3、`cordis` 4.2.0-alpha.2、`schemastery` 3.20.0-alpha.2）报告
-**4/4 项 peer 通过 + 89/89** 工具经宿主真实 DSL 注册、6 条面板路由齐全。**本版没有做端到端冒烟**：
+`npm run verify:models` 接受全部 14 个 GLB（20.86 MB，0 条问题）。`npm run verify:host` 对 rc.3 宿主
+（`dsh` / `dsh-tools` 0.3.0-rc.3、`cordis` 4.2.1、`schemastery` 3.20.1，取自 Nonead DSH Desktop 3.0.4
+`vendor/dsh-runtime/0.3.0-rc.3` 的 tarball）报告 **4/4 项 peer 通过 + 89/89** 工具经宿主真实 DSL 注册、
+6 条面板路由齐全；对本机已装宿主（`dsh` / `dsh-tools` 0.2.3-alpha.4、`cordis` 4.2.0-alpha.3、
+`schemastery` 3.20.0-alpha.3）同一条检查也全部通过。**本版没有做端到端冒烟**：
 面板交互未人工点验。此前的证据、复现命令与**真机未覆盖边界**见
 [docs/test-report-2026-10-28.md](./docs/test-report-2026-10-28.md)。
 

@@ -30,6 +30,7 @@
     "multi-robot.test.mjs",
     "overlays.test.mjs",
     "pending-motion.test.mjs",
+    "python-bin.test.mjs",
     "push-epoch.test.mjs",
     "right-dock-entry.test.mjs",
     "rtde-config.test.mjs",

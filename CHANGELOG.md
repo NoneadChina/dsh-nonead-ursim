@@ -8,6 +8,73 @@ history was archived verbatim to `CHANGELOG-archive.md`; the file was **removed 
 while preparing 0.1.1 (it is recoverable from the commit that imported the source, `4c91704`) and was
 never part of the published tarball.
 
+## [0.3.26] - 2026-12-17
+
+### Changed
+
+- **Pinned the DSH 0.3.0-rc.3 host family into the compatibility matrix.** Nonead DSH Desktop 3.0.4
+  ships `@deepseek-ai/dsh` / `dsh-tools` 0.3.0-rc.3, `cordis` 4.2.1 and `schemastery` 3.20.1. No
+  comparator was needed: `^0.3.0-0` (the reservation for the whole 0.3.x line), `^4.2.0-alpha.1`
+  and `^3.20.0-alpha.1` already admit those builds. This release adds no new range and changes no
+  code; it records that the family was tested and moves the documented window to it.
+- The matrix also pins the currently installed host family `dsh` / `dsh-tools` 0.2.3-alpha.4,
+  `cordis` 4.2.0-alpha.3, `schemastery` 3.20.0-alpha.3 (covered by `^0.2.3-alpha.2`).
+
+### Verified
+
+- `verify:host` against the rc.3 host (0.3.0-rc.3 / cordis 4.2.1 / schemastery 3.20.1, unpacked
+  from the Nonead DSH Desktop 3.0.4 `vendor/dsh-runtime/0.3.0-rc.3` tarballs): **4/4 peer checks**,
+  `engines.dsh`, **89/89** tools registered through the host's real value-schema DSL, six twin
+  routes, the registration report and the `dsh.client` / `__ModuleLoader__` bundle contract all
+  pass. The same check passes against the host installed on this machine
+  (`dsh` / `dsh-tools` 0.2.3-alpha.4, `cordis` 4.2.0-alpha.3, `schemastery` 3.20.0-alpha.3, read
+  out of `resources/app.asar`).
+- rc.3 contract review: `defineTool` kept; sidebar-right's `sidebar.right.*` slots used by the
+  plugin (`sidebar.right.pane.tab`, `sidebar.right.tab.guide`) and the tab-registry `register`
+  shape unchanged; `dsh.client` manifest schema unchanged (`platform` required string,
+  `inject` / `external` string arrays, `immediately` boolean).
+- `npm run check` exit 0; `npm test` **62 items — 62 passed / 0 failed / 0 skipped**
+  (51 test files + 11 gates).
+
+## [0.3.25] - 2026-12-10
+
+### Fixed
+
+- **The simulation switch no longer dies on Windows' Microsoft Store `python` alias.** The default
+  `pythonBin` was `python`, and on a machine where `python` / `python3` are App Execution Alias
+  stubs (`%LOCALAPPDATA%\Microsoft\WindowsApps\python.exe`) the name resolves to a launcher that
+  prints “Python was not found…” and exits **9009**. The worker was spawned against it, so the panel
+  only ever reported `UR worker exited (code=9009, signal=?)`. Added `lib/python-bin.js`, which
+  probes candidates instead of trusting the name and accepts only an interpreter that starts and
+  can `import numpy` (Python ≥ 3.8), in this order: `DSH_URSIM_PYTHON` / `UR_PYTHON` / `PYTHON`,
+  then `python3`, `python`, `py -3` (Windows; the launcher is resolved to the real `sys.executable`
+  it would run), then the DSH desktop runtimes at
+  `<DSH_HOME>/dsh-runtimes/<runtime>/dependencies/python/`.
+
+### Changed
+
+- `pythonBin` semantics: the default `python` now means **auto-detect**; any other value is treated
+  as a hard requirement — it is probed as-is and a failure is reported with the probe's reason
+  instead of being silently replaced by a different interpreter.
+- A resolution failure surfaces as `UR worker 无法启动：…` and lists every candidate with its own
+  reason, so a Store stub reads as “exit 9009: Python was not found…” instead of a bare exit code.
+  `stats().python` now reports the interpreter actually in use.
+- `scripts/run-tests.mjs` uses the same resolver and exports the chosen interpreter as `UR_PYTHON`
+  to every test child, so `npm test` no longer skips the 17 Python-dependent suites on a machine
+  whose `python` is a stub.
+- `npm run check:ops`, `npm run test:python` and `npm run verify:models` no longer call bare
+  `python` either: they go through `scripts/check-ops.mjs` / `scripts/python-run.mjs`, which use the
+  same resolver. On this machine `npm run check` used to die at `check:ops` with exit 9009.
+
+### Verified
+
+- New `test/python-bin.test.mjs` (10 cases): 9009 stub rejected with the exit code in the reason,
+  missing numpy gets the `pip install -r requirements.txt` hint, version floor, precedence
+  (env > PATH > built-in runtime), built-in-runtime fallback, explicit-path hard error, and caching.
+- On the machine that hit this bug: the resolver picks the bundled runtime Python 3.12.14, and the
+  real worker answers `{"python":"3.12.14","urbasic":true}` to `ursim_ping` with
+  `ursim_sim_start(model: ur12e)` → `sim_status` → `sim_stop` round-tripping cleanly.
+
 ## [0.3.23] - 2026-11-30
 
 ### Changed

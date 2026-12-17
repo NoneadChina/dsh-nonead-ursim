@@ -6,6 +6,66 @@
 那份代码库的版本编号。此前那段历史已原样归档到 `CHANGELOG-archive.zh.md`；该文件在准备 0.1.1 时
 **已从本仓库移除**（可从导入源码的那个提交 `4c91704` 取回），并且从未进入过发布包。
 
+## [0.3.26] - 2026-12-17
+
+### 变更
+
+- **把 DSH 0.3.0-rc.3 宿主族钉进兼容矩阵。** Nonead DSH Desktop 3.0.4 搭载 `@deepseek-ai/dsh` /
+  `dsh-tools` 0.3.0-rc.3、`cordis` 4.2.1、`schemastery` 3.20.1。不需要补新的 peer 比较子：
+  `^0.3.0-0`（为整条 0.3.x 谱系预留）、`^4.2.0-alpha.1`、`^3.20.0-alpha.1` 已经放行这些版本。
+  本版不新增范围、不改代码；它记录这一族已实测，并把文档里的窗口移到它。
+- 兼容矩阵同时钉住本机已装宿主族 `dsh` / `dsh-tools` 0.2.3-alpha.4、`cordis` 4.2.0-alpha.3、
+  `schemastery` 3.20.0-alpha.3（由 `^0.2.3-alpha.2` 覆盖）。
+
+### 验证
+
+- 对 rc.3 宿主的 `verify:host`（0.3.0-rc.3 / cordis 4.2.1 / schemastery 3.20.1，取自 Nonead DSH
+  Desktop 3.0.4 `vendor/dsh-runtime/0.3.0-rc.3` 的 tarball）：**4/4 项 peer 检查**、`engines.dsh`、
+  **89/89** 工具经宿主真实 value-schema DSL 注册、六条 twin 路由、注册上报与
+  `dsh.client` / `__ModuleLoader__` bundle 契约全部通过。对本机已装宿主
+  （`dsh` / `dsh-tools` 0.2.3-alpha.4、`cordis` 4.2.0-alpha.3、`schemastery` 3.20.0-alpha.3，
+  从 `resources/app.asar` 读出）同一条检查同样通过。
+- rc.3 契约复核：保留 `defineTool`；sidebar-right 的 `sidebar.right.*` 槽位（插件用到
+  `sidebar.right.pane.tab`、`sidebar.right.tab.guide`）与 tab 注册表 `register` 形状未变；
+  `dsh.client` 清单结构未变（`platform` 必填字符串，`inject` / `external` 字符串数组，
+  `immediately` 布尔值）。
+- `npm run check` 退出码 0；`npm test` **62 项 —— 62 通过 / 0 失败 / 0 跳过**（51 个测试文件 +
+  11 道门禁）。
+
+## [0.3.25] - 2026-12-10
+
+### 修复
+
+- **Windows 上的 Store 别名 `python` 不再让仿真开关直接失败。** `pythonBin` 的缺省值是 `python`，
+  而在 `python` / `python3` 是 Microsoft Store 执行别名桩
+  （`%LOCALAPPDATA%\Microsoft\WindowsApps\python.exe`）的机器上，这个名字解析到的是一个只打印
+  「Python was not found…」并以 **9009** 退出的启动器。worker 被对着它 spawn，面板因此只报
+  `UR worker exited (code=9009, signal=?)`。新增 `lib/python-bin.js`：**不信任名字，只信任实测** ——
+  候选解释器必须能启动、能 `import numpy`、版本 ≥ 3.8。顺序为 `DSH_URSIM_PYTHON` / `UR_PYTHON` /
+  `PYTHON` → `python3` → `python` → `py -3`（Windows；先把启动器解析成它真正要跑的
+  `sys.executable`）→ `<DSH_HOME>/dsh-runtimes/<runtime>/dependencies/python/` 下的 DSH 内置运行时。
+
+### 变更
+
+- `pythonBin` 语义：缺省 `python` = **自动探测**；写任何其它值 = 硬要求，按原样探测，失败时连同
+  探测原因一起报错，**不会**被悄悄换成别的解释器。
+- 解析失败时错误信息是 `UR worker 无法启动：…` 并列出每个候选及各自的原因 —— Store 桩会直接写成
+  「exit 9009: Python was not found…」，而不是一个光秃秃的退出码。`stats().python` 报告实际使用的解释器。
+- `scripts/run-tests.mjs` 复用同一个解析器，并把选中的解释器以 `UR_PYTHON` 传给每个测试子进程；
+  在 `python` 只是别名的机器上，`npm test` 不再整批跳过那 17 个依赖 Python 的用例。
+- `npm run check:ops`、`npm run test:python`、`npm run verify:models` 也不再直接调 `python`：
+  改走 `scripts/check-ops.mjs` / `scripts/python-run.mjs` 复用同一条解析链路。此前在本机上
+  `npm run check` 会在 `check:ops` 第一步以 9009 退出。
+
+### 验证
+
+- 新增 `test/python-bin.test.mjs`（10 例）：9009 桩被拒且原因带退出码、缺 numpy 时给
+  `pip install -r requirements.txt` 提示、版本下限、优先级（环境变量 > PATH > 内置运行时）、
+  内置运行时回落、显式路径硬报错、缓存。
+- 在出问题的那台机器上：解析器选中内置运行时 Python 3.12.14，真实 worker 对 `ursim_ping` 回
+  `{"python":"3.12.14","urbasic":true}`，`ursim_sim_start(model: ur12e)` → `sim_status` →
+  `sim_stop` 全程往返正常。
+
 ## [0.3.23] - 2026-11-30
 
 ### 变更
