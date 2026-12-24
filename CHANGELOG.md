@@ -23,6 +23,16 @@ never part of the published tarball.
   supported family keeps its comparator.
 - `test/host-peer-matrix.test.mjs` records the new family: `0.4.0-alpha.1`, `0.4.0`,
   `4.2.2-alpha.3`, `4.2.2`, `3.20.2-alpha.3`, `3.20.2`.
+- **The published `0.3.27` tarball is the `0.3.24` payload with the version line updated.** The
+  `0.3.24` tarball is already on npm and publishing it again is rejected (`cannot publish over the
+  previously published versions: 0.3.24`), and that release was cut before this repository's
+  adaptation commit landed — so the version line (`package.json`, `package-lock.json`, both
+  changelogs and the README regression record) moves to `0.3.27`, while the 0.4.0-alpha.1
+  adaptation above rides the next publish. **No source, schema, prompt, test or asset file
+  changed** in that published payload.
+- The remote tags `v0.3.26` and `v0.3.27` both pointed at the `0.3.24` commit `6212864`;
+  `v0.3.27` is moved to the release commit. `0.3.26` was never published to npm and its tag is
+  left where it is.
 
 ### Verified
 
@@ -41,7 +51,14 @@ never part of the published tarball.
   `dsh-acp-app`, `dsh-sdk-app`, `dsh-tool-fs`, `dsh-headless`, `dsh-schedule`,
   `dsh-tool-pwsh`, …).
 - `npm run check` exit 0; `npm test` **62 items — 62 passed / 0 failed / 0 skipped**
-  (51 test files + 11 gates).
+  (51 test files + 11 gates); `npm run verify:models` accepts all 14 GLB files (20.86 MB,
+  zero findings).
+- `npm run verify:host` against the rc.4 host (`dsh` / `dsh-tools` **0.3.0-rc.4**, `cordis`
+  4.2.1, `schemastery` 3.20.1): 4/4 peer checks, `engines.dsh`, **89/89 tools** registered
+  through the host's real DSL, all six twin panel routes present — all green.
+- `npm publish --dry-run` packs `dsh-nonead-ursim-0.3.27.tgz` (51 files, 15.5 MB packed /
+  24.0 MB unpacked, shasum `5ab75fe27d4d7c2065163954027d5891859727cf`) with the `prepublishOnly`
+  gate green.
 
 ## [0.3.26] - 2026-12-17
 
@@ -109,6 +126,31 @@ never part of the published tarball.
 - On the machine that hit this bug: the resolver picks the bundled runtime Python 3.12.14, and the
   real worker answers `{"python":"3.12.14","urbasic":true}` to `ursim_ping` with
   `ursim_sim_start(model: ur12e)` → `sim_status` → `sim_stop` round-tripping cleanly.
+
+## [0.3.24] - 2026-12-07
+
+### Changed
+
+- **Re-issued the 0.3.23 build under a corrected version line.** The published `0.3.23` tarball was
+  packed from commit `dfc7182` (its `gitHead` records exactly that commit), while `v0.3.24` had already
+  been created at that same commit and `package.json` still said `0.3.23`. The two together meant no
+  0.3.24 release could ever be published, so the version number sat one publish behind its own tag.
+  This release moves the version line — `package.json`, `package-lock.json` and both changelogs — to
+  `0.3.24`. **No source, schema, prompt, test or asset file changed**: compared with 0.3.23 the payload
+  differs only in the version line, the two changelog entries and the README regression record. Four
+  files that 0.3.23 shipped with LF endings (`LICENSE`, `lib/index.js`, `lib/tool-defs.js`,
+  `python/ur_sim.py`) are packed here with the CRLF endings of a Windows `core.autocrlf=true` checkout,
+  so normalise line endings before a byte-for-byte diff. Treat this as a packaging fix, not a new
+  feature set.
+
+### Verified
+
+- `npm run check` (39 checks), `npm test` (50 suites + 11 gates) and `npm run verify:host` against the
+  running Nonead DSH Desktop 2.3.6 host — `@deepseek-ai/dsh` / `dsh-tools` **0.2.3-alpha.4**, `cordis`
+  4.2.0-alpha.3, `schemastery` 3.20.0-alpha.3 — all green: 4/4 peer checks, `engines.dsh`, **89/89
+  tools** registered through the host's real DSL, and all six twin panel routes present.
+- `npm publish --dry-run` packs `dsh-nonead-ursim-0.3.24.tgz` with the `prepublishOnly` gate green, so
+  the upload path is proven before the real publish.
 
 ## [0.3.23] - 2026-11-30
 

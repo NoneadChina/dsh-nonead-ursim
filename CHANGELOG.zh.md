@@ -19,6 +19,13 @@
   （`^4.2.2-alpha.3`、`^3.20.2-alpha.3`）。不替换任何范围；每个受支持族都保留比较子。
 - `test/host-peer-matrix.test.mjs` 钉住新族：`0.4.0-alpha.1`、`0.4.0`、`4.2.2-alpha.3`、
   `4.2.2`、`3.20.2-alpha.3`、`3.20.2`。
+- **已发布的 `0.3.27` tarball 是 `0.3.24` 的产物换上了版本行。** `0.3.24` 的 tarball 已经在
+  npm 上，再发一次会被拒绝（`cannot publish over the previously published versions: 0.3.24`），
+  而且那次发版早于本仓库的适配提交落地 —— 所以版本行（`package.json`、`package-lock.json`、
+  两份更新日志与 README 的回归记录）推进到 `0.3.27`，而上面的 0.4.0-alpha.1 适配留给下一次
+  发布。**那份已发布产物里没有任何源码、schema、提示词、测试或素材改动**。
+- 远端标签 `v0.3.26` 与 `v0.3.27` 之前都指向 `0.3.24` 的提交 `6212864`；`v0.3.27` 已移到
+  发版提交。`0.3.26` 从未发布到 npm，其标签保持原位不动。
 
 ### 验证
 
@@ -34,7 +41,12 @@
   （`dsh-hmr`、`dsh-acp-app`、`dsh-sdk-app`、`dsh-tool-fs`、`dsh-headless`、`dsh-schedule`、
   `dsh-tool-pwsh` 等）。
 - `npm run check` 退出码 0；`npm test` **62 项 —— 62 通过 / 0 失败 / 0 跳过**
-  （51 个测试文件 + 11 道门禁）。
+  （51 个测试文件 + 11 道门禁）；`npm run verify:models` 接受全部 14 个 GLB（20.86 MB，0 条问题）。
+- `npm run verify:host` 对 rc.4 宿主（`dsh` / `dsh-tools` **0.3.0-rc.4**、`cordis` 4.2.1、
+  `schemastery` 3.20.1）：4/4 项 peer 检查、`engines.dsh` 通过、**89/89 工具**经宿主真实 DSL
+  注册成功、六条 twin 面板路由齐全 —— 全部通过。
+- `npm publish --dry-run` 打包出 `dsh-nonead-ursim-0.3.27.tgz`（51 个文件，15.5 MB 压缩 /
+  24.0 MB 解包，shasum `5ab75fe27d4d7c2065163954027d5891859727cf`），`prepublishOnly` 门禁全绿。
 
 ## [0.3.26] - 2026-12-17
 
@@ -95,6 +107,28 @@
 - 在出问题的那台机器上：解析器选中内置运行时 Python 3.12.14，真实 worker 对 `ursim_ping` 回
   `{"python":"3.12.14","urbasic":true}`，`ursim_sim_start(model: ur12e)` → `sim_status` →
   `sim_stop` 全程往返正常。
+
+## [0.3.24] - 2026-12-07
+
+### 变更
+
+- **把 0.3.23 的那份产物换到正确的版本行上重新发布。** 线上 `0.3.23` 的 tarball 是从提交 `dfc7182`
+  打出来的（该版本的 `gitHead` 记录的正是它），但同一提交上早已打好 `v0.3.24` 标签，而
+  `package.json` 仍写着 `0.3.23` —— 两者叠加的结果是 **0.3.24 永远发不出去**，版本号总比自己的
+  标签落后一次发布。本版把版本行（`package.json`、`package-lock.json` 与两份更新日志）移到
+  `0.3.24`。**没有任何源码、schema、提示词、测试或素材改动**：与 0.3.23 相比，发布包只在版本行、
+  两份更新日志与 README 的回归记录上有差异。另有 4 个文件在 0.3.23 里是以 LF 交付的（`LICENSE`、
+  `lib/index.js`、`lib/tool-defs.js`、`python/ur_sim.py`），本版按 Windows `core.autocrlf=true`
+  检出的 CRLF 打包，逐字节比对前请先归一化行尾。请把本版当作一次打包修正，而不是一组新功能。
+
+### 验证
+
+- `npm run check`（39 项）、`npm test`（50 个测试文件 + 11 项门禁）与 `npm run verify:host` 全部通过。
+  `verify:host` 对的是正在运行的 Nonead DSH Desktop 2.3.6 宿主 —— `@deepseek-ai/dsh` /
+  `dsh-tools` **0.2.3-alpha.4**、`cordis` 4.2.0-alpha.3、`schemastery` 3.20.0-alpha.3：4/4 peer
+  检查、`engines.dsh`、**89/89 工具**经宿主真实 DSL 注册成功，六条 twin 面板路由齐全。
+- `npm publish --dry-run` 打包出 `dsh-nonead-ursim-0.3.24.tgz`，`prepublishOnly` 门禁全绿，说明真正
+  上传之前的路径已经验证过。
 
 ## [0.3.23] - 2026-11-30
 
