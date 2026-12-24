@@ -53,6 +53,12 @@ const SUPPORTED_HOST_VERSIONS = {
   //        列进来是为了钉住“这一版确实实测过”。
   // 0.3.0：正式版尚未发布；这是用户要求的兼容窗口上界，范围用 `^0.3.0-0` 预留**整条** 0.3.x
   //        谱系（`^0.3.0` 会把 0.3.0-rc.1 这类预发布挡在外面）。
+  // 0.4.0-alpha.1：本机已装宿主（Nonead DSH Desktop 4.0.1，由 nonead-dsh-desktop-essentials
+  //        b1f569e0 构建）实测 —— 当前适配目标（dsh/dsh-tools 0.4.0-alpha.1、cordis
+  //        4.2.2-alpha.3、schemastery 3.20.2-alpha.3）。dsh/dsh-tools 的 (0,4,0) 落在
+  //        `^0.4.0-0` 预留的 0.4.x 谱系里；cordis 4.2.2 / schemastery 3.20.2 是新三元组，
+  //        各补一条比较子。
+  // 0.4.0：正式版尚未发布；`^0.4.0-0` 预留整条 0.4.x 谱系（与 0.3.0 同理）。
   '@deepseek-ai/dsh': [
     '0.1.2-rc.1',
     '0.1.7-rc.2',
@@ -70,6 +76,8 @@ const SUPPORTED_HOST_VERSIONS = {
     '0.2.3-alpha.4',
     '0.3.0-rc.3',
     '0.3.0',
+    '0.4.0-alpha.1',
+    '0.4.0',
   ],
   '@deepseek-ai/dsh-tools': [
     '0.1.2-rc.1',
@@ -88,9 +96,11 @@ const SUPPORTED_HOST_VERSIONS = {
     '0.2.3-alpha.4',
     '0.3.0-rc.3',
     '0.3.0',
+    '0.4.0-alpha.1',
+    '0.4.0',
   ],
-  '@deepseek-ai/cordis': ['4.0.2', '4.0.4', '4.0.5-alpha.2', '4.0.6-alpha.2', '4.1.0', '4.2.0-alpha.1', '4.2.0-alpha.2', '4.2.0-alpha.3', '4.2.1'],
-  '@deepseek-ai/schemastery': ['3.18.2', '3.18.4', '3.18.5-alpha.2', '3.18.6-alpha.2', '3.19.0', '3.20.0-alpha.1', '3.20.0-alpha.2', '3.20.0-alpha.3', '3.20.1'],
+  '@deepseek-ai/cordis': ['4.0.2', '4.0.4', '4.0.5-alpha.2', '4.0.6-alpha.2', '4.1.0', '4.2.0-alpha.1', '4.2.0-alpha.2', '4.2.0-alpha.3', '4.2.1', '4.2.2-alpha.3', '4.2.2'],
+  '@deepseek-ai/schemastery': ['3.18.2', '3.18.4', '3.18.5-alpha.2', '3.18.6-alpha.2', '3.19.0', '3.20.0-alpha.1', '3.20.0-alpha.2', '3.20.0-alpha.3', '3.20.1', '3.20.2-alpha.3', '3.20.2'],
 }
 
 /** semver 是宿主侧的传递依赖，缺失时退回纯字符串断言（见测试 2）。 */

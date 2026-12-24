@@ -6,6 +6,36 @@
 那份代码库的版本编号。此前那段历史已原样归档到 `CHANGELOG-archive.zh.md`；该文件在准备 0.1.1 时
 **已从本仓库移除**（可从导入源码的那个提交 `4c91704` 取回），并且从未进入过发布包。
 
+## [0.3.27] - 2026-12-24
+
+### 变更
+
+- **适配 DSH 0.4.0-alpha.1 宿主族。** Nonead DSH Desktop 4.0.1（由
+  `nonead-dsh-desktop-essentials` b1f569e0 构建）搭载 `@deepseek-ai/dsh` / `dsh-tools`
+  0.4.0-alpha.1、`cordis` 4.2.2-alpha.3、`schemastery` 3.20.2-alpha.3。`dsh` / `dsh-tools`
+  只需新增 0.4.x 谱系预留 `^0.4.0-0` —— 与 0.4.0-alpha.1 同 `major.minor.patch` 三元组，
+  放行整条 0.4.x 谱系 —— 与既有比较子并列写入 `package.json`、lock 根条目与 `engines.dsh`；
+  `cordis`（4.2.2）与 `schemastery`（3.20.2）跳到了新三元组，各补**一条**比较子
+  （`^4.2.2-alpha.3`、`^3.20.2-alpha.3`）。不替换任何范围；每个受支持族都保留比较子。
+- `test/host-peer-matrix.test.mjs` 钉住新族：`0.4.0-alpha.1`、`0.4.0`、`4.2.2-alpha.3`、
+  `4.2.2`、`3.20.2-alpha.3`、`3.20.2`。
+
+### 验证
+
+- 对本机已装 0.4.0-alpha.1 宿主的 `verify:host`（从 `resources/app.asar` 读出，经桌面可执行
+  文件自举）：**5/5 项通过** —— 4 条 peer 加 `engines.dsh`（此前这五项在该宿主上全部失败）、
+  **89/89** 工具经宿主真实 value-schema DSL 注册、六条 twin 路由、注册上报与
+  `dsh.client` / `__ModuleLoader__` bundle 契约全部通过。退出码 0。
+- 用同一脚本复核向下兼容：rc.3 宿主（0.3.0-rc.3 / cordis 4.2.1 / schemastery 3.20.1）与仓库
+  旧 dev 副本（dsh 0.2.0-rc.2 / cordis 4.0.4 / schemastery 3.18.4）均仍报全部通过。
+- 对材料化的 0.4.0-alpha.1 契约包复核：插件只 import `@deepseek-ai/schemastery` 与
+  `@deepseek-ai/dsh-tools`；`defineTool` 仍在 dsh-tools `lib/index.js` 导出，
+  `sidebar.right.*` 槽位仍由 `dsh-client-ui-sidebar-right` 提供；不依赖 0.4.x 新包
+  （`dsh-hmr`、`dsh-acp-app`、`dsh-sdk-app`、`dsh-tool-fs`、`dsh-headless`、`dsh-schedule`、
+  `dsh-tool-pwsh` 等）。
+- `npm run check` 退出码 0；`npm test` **62 项 —— 62 通过 / 0 失败 / 0 跳过**
+  （51 个测试文件 + 11 道门禁）。
+
 ## [0.3.26] - 2026-12-17
 
 ### 变更

@@ -238,14 +238,15 @@ npm run verify:models # 校验 14 个 GLB 的结构契约
   解释器没有 `numpy` 时，依赖 Python 的项会以
   **SKIP + 原因**出现，绝不会显示成通过。
 
-最近一次完整回归（**2026-12-17**，v0.3.26）的实测结论：`npm run check` 全通过；`npm test` 报 **62 项 ——
+最近一次完整回归（**2026-12-24**，v0.3.27）的实测结论：`npm run check` 全通过；`npm test` 报 **62 项 ——
 62 通过 / 0 失败 / 0 跳过** —— 34 个 Node 测试文件、17 项依赖 Python 的用例与 11 道门禁全部真实跑过
 （在受限沙箱里运行器起不了子进程：`spawnSync` 返回 `EPERM`，那些依赖 Python 的项会带原因降级为 SKIP）。
 `npm run verify:models` 接受全部 14 个 GLB（20.86 MB，0 条问题）。`npm run verify:host` 对 rc.3 宿主
-（`dsh` / `dsh-tools` 0.3.0-rc.3、`cordis` 4.2.1、`schemastery` 3.20.1，取自 Nonead DSH Desktop 3.0.4
-`vendor/dsh-runtime/0.3.0-rc.3` 的 tarball）报告 **4/4 项 peer 通过 + 89/89** 工具经宿主真实 DSL 注册、
-6 条面板路由齐全；对本机已装宿主（`dsh` / `dsh-tools` 0.2.3-alpha.4、`cordis` 4.2.0-alpha.3、
-`schemastery` 3.20.0-alpha.3）同一条检查也全部通过。**本版没有做端到端冒烟**：
+（Nonead DSH Desktop 4.0.1：`dsh` / `dsh-tools` 0.4.0-alpha.1、`cordis` 4.2.2-alpha.3、
+`schemastery` 3.20.2-alpha.3，从 `resources/app.asar` 读出）报告 **5/5 项（4 条 peer +
+`engines.dsh`）通过 + 89/89** 工具经宿主真实 DSL 注册、6 条面板路由齐全；rc.3 宿主
+（0.3.0-rc.3 / 4.2.1 / 3.20.1）与仓库旧 dev 副本（dsh 0.2.0-rc.2 / cordis 4.0.4 /
+schemastery 3.18.4）同一条检查也全部通过。**本版没有做端到端冒烟**：
 面板交互未人工点验。此前的证据、复现命令与**真机未覆盖边界**见
 [docs/test-report-2026-10-28.md](./docs/test-report-2026-10-28.md)。
 

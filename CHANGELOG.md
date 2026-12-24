@@ -8,6 +8,41 @@ history was archived verbatim to `CHANGELOG-archive.md`; the file was **removed 
 while preparing 0.1.1 (it is recoverable from the commit that imported the source, `4c91704`) and was
 never part of the published tarball.
 
+## [0.3.27] - 2026-12-24
+
+### Changed
+
+- **Adapted the plugin to the DSH 0.4.0-alpha.1 host family.** Nonead DSH Desktop 4.0.1
+  (built from `nonead-dsh-desktop-essentials` b1f569e0) ships `@deepseek-ai/dsh` /
+  `dsh-tools` 0.4.0-alpha.1, `cordis` 4.2.2-alpha.3 and `schemastery` 3.20.2-alpha.3.
+  `dsh` / `dsh-tools` needed only the 0.4.x reservation `^0.4.0-0` — the same
+  `major.minor.patch` tuple as 0.4.0-alpha.1, so it admits the whole 0.4.x line — added
+  alongside the existing comparators in `package.json`, the lock root and `engines.dsh`;
+  `cordis` (4.2.2) and `schemastery` (3.20.2) jumped to new tuples and each got **one
+  comparator** (`^4.2.2-alpha.3`, `^3.20.2-alpha.3`). No range was replaced; every
+  supported family keeps its comparator.
+- `test/host-peer-matrix.test.mjs` records the new family: `0.4.0-alpha.1`, `0.4.0`,
+  `4.2.2-alpha.3`, `4.2.2`, `3.20.2-alpha.3`, `3.20.2`.
+
+### Verified
+
+- `verify:host` against the installed 0.4.0-alpha.1 host (read out of `resources/app.asar`,
+  auto-bootstrapped through the desktop executable): **5/5 checks pass** — the 4 peer ranges
+  plus `engines.dsh` (all five failed on this host before this release), **89/89** tools
+  registered through the host's real value-schema DSL, six twin routes, the registration
+  report and the `dsh.client` / `__ModuleLoader__` bundle contract. Exit code 0.
+- Backward compatibility re-checked with the same script: the rc.3 host (0.3.0-rc.3 /
+  cordis 4.2.1 / schemastery 3.20.1) and the repository's legacy dev copy (dsh 0.2.0-rc.2 /
+  cordis 4.0.4 / schemastery 3.18.4) both still report 全部通过.
+- Contract review against the materialized 0.4.0-alpha.1 packages: the plugin imports only
+  `@deepseek-ai/schemastery` and `@deepseek-ai/dsh-tools`; `defineTool` is still exported
+  (dsh-tools `lib/index.js`) and the `sidebar.right.*` slots are still provided by
+  `dsh-client-ui-sidebar-right`; no dependency on the new 0.4.x packages (`dsh-hmr`,
+  `dsh-acp-app`, `dsh-sdk-app`, `dsh-tool-fs`, `dsh-headless`, `dsh-schedule`,
+  `dsh-tool-pwsh`, …).
+- `npm run check` exit 0; `npm test` **62 items — 62 passed / 0 failed / 0 skipped**
+  (51 test files + 11 gates).
+
 ## [0.3.26] - 2026-12-17
 
 ### Changed
