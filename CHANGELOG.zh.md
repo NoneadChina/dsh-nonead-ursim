@@ -6,6 +6,28 @@
 那份代码库的版本编号。此前那段历史已原样归档到 `CHANGELOG-archive.zh.md`；该文件在准备 0.1.1 时
 **已从本仓库移除**（可从导入源码的那个提交 `4c91704` 取回），并且从未进入过发布包。
 
+## [0.3.27] - 2026-12-24
+
+### 变更
+
+- **把版本行移到 0.3.27。** 0.3.24 的 tarball 已经在 npm 上，再发一次会被拒绝
+  （`cannot publish over the previously published versions: 0.3.24`）。本版把
+  `package.json`、`package-lock.json`、两份更新日志与 README 的回归记录推进到 `0.3.27`。
+  **自 0.3.24 以来没有任何源码、schema、提示词、测试或素材改动**：产物就是 0.3.24 的构建，
+  只更新了版本行与文档。
+- 远端标签 `v0.3.26` 与 `v0.3.27` 之前都指向 0.3.24 的提交 `6212864`；`v0.3.27` 已移到本次
+  发版提交。`0.3.26` 从未发布到 npm，其标签保持原位不动。
+
+### 验证
+
+- `npm run check` 全通过；`npm test` 报 **61 项 —— 61 通过 / 0 失败 / 0 跳过**；
+  `npm run verify:models` 接受全部 14 个 GLB（20.86 MB，0 条问题）。
+- `npm run verify:host` 对运行中的 Nonead DSH Desktop 宿主 —— `@deepseek-ai/dsh` /
+  `dsh-tools` **0.3.0-rc.4**、`cordis` 4.2.1、`schemastery` 3.20.1 —— 全部通过：4/4 项 peer
+  检查、`engines.dsh` 通过、**89/89 工具**经宿主真实 DSL 注册成功、六条 twin 面板路由齐全。
+- `npm publish --dry-run` 打包出 `dsh-nonead-ursim-0.3.27.tgz`（51 个文件，15.5 MB 压缩 /
+  24.0 MB 解包，shasum `5ab75fe27d4d7c2065163954027d5891859727cf`），`prepublishOnly` 门禁全绿。
+
 ## [0.3.24] - 2026-12-07
 
 ### 变更

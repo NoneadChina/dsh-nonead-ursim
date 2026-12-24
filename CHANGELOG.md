@@ -8,6 +8,31 @@ history was archived verbatim to `CHANGELOG-archive.md`; the file was **removed 
 while preparing 0.1.1 (it is recoverable from the commit that imported the source, `4c91704`) and was
 never part of the published tarball.
 
+## [0.3.27] - 2026-12-24
+
+### Changed
+
+- **Moved the version line to 0.3.27.** The 0.3.24 tarball is already on npm and publishing it
+  again is rejected (`cannot publish over the previously published versions: 0.3.24`). This
+  release advances `package.json`, `package-lock.json`, both changelogs and the README
+  regression record to `0.3.27`. **No source, schema, prompt, test or asset file changed**
+  since 0.3.24: the payload is the 0.3.24 build with the version line (and docs) updated.
+- The remote tags `v0.3.26` and `v0.3.27` both pointed at the 0.3.24 commit `6212864`;
+  `v0.3.27` is moved to this release commit. `0.3.26` was never published to npm and its
+  tag is left where it is.
+
+### Verified
+
+- `npm run check` green; `npm test` reports **61 items — 61 passed / 0 failed / 0 skipped**;
+  `npm run verify:models` accepts all 14 GLB files (20.86 MB, zero findings).
+- `npm run verify:host` against the running Nonead DSH Desktop host — `@deepseek-ai/dsh` /
+  `dsh-tools` **0.3.0-rc.4**, `cordis` 4.2.1, `schemastery` 3.20.1 — all green: 4/4 peer checks,
+  `engines.dsh`, **89/89 tools** registered through the host's real DSL, and all six twin panel
+  routes present.
+- `npm publish --dry-run` packs `dsh-nonead-ursim-0.3.27.tgz` (51 files, 15.5 MB packed /
+  24.0 MB unpacked, shasum `5ab75fe27d4d7c2065163954027d5891859727cf`) with the `prepublishOnly`
+  gate green.
+
 ## [0.3.24] - 2026-12-07
 
 ### Changed
