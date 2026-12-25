@@ -220,13 +220,13 @@ npm run verify:host   # 用宿主真实的 schema DSL 校验全部工具注册�
 npm run verify:models # 校验 14 个 GLB 的结构契约
 ```
 
-`npm run verify:host` 用宿主**真实**的 value-schema DSL 编译全部工具参数、驱动宿主路由注册，并校验 `dsh.client` 声明与客户端 bundle 的 `__ModuleLoader__` id；退出码 `0` 表示插件与该宿主可用。对 rc.3 宿主（`@deepseek-ai/dsh` / `dsh-tools` **0.3.0-rc.3**、`cordis` **4.2.1**、`schemastery` **3.20.1**，取自 Nonead DSH Desktop 3.0.4 `vendor/dsh-runtime/0.3.0-rc.3` 的 tarball）实测报告 **4/4 项 peer 通过 + 89/89 工具注册**；对本机已装宿主（`dsh` / `dsh-tools` **0.2.3-alpha.4**、`cordis` **4.2.0-alpha.3**、`schemastery` **3.20.0-alpha.3**）同样全部通过。
+`npm run verify:host` 用宿主**真实**的 value-schema DSL 编译全部工具参数、驱动宿主路由注册，并校验 `dsh.client` 声明与客户端 bundle 的 `__ModuleLoader__` id；退出码 `0` 表示插件与该宿主可用。对 rc.3 宿主（`@deepseek-ai/dsh` / `dsh-tools` **0.3.0-rc.3**、`cordis` **4.2.1**、`schemastery` **3.20.1**，取自 Nonead DSH Desktop 3.0.4 `vendor/dsh-runtime/0.3.0-rc.3` 的 tarball）实测报告 **5/5 项通过 + 89/89 工具注册**；对本机已装宿主（`dsh` / `dsh-tools` **0.4.0-alpha.1**、`cordis` **4.2.2-alpha.3**、`schemastery` **3.20.2-alpha.3**）同样全部通过。
 
 两种安装形态都支持：打包宿主的模块在 `resources/app.asar` 里，普通 Node 读不到，脚本会用宿主自己的可执行文件加 `ELECTRON_RUN_AS_NODE=1` 重跑自己（也就是插件实际加载的运行时）；常见安装位置找不到时逐盘扫描（本机装在 `D:\Software\Nonead DSH Desktop`）。若最终只能用仓库自带的 `@deepseek-ai/dsh-tools` dev 副本，会**明确标注**，而不是悄悄给出一个绿的结果。
 
-受支持的宿主范围 —— 逐条保留、不替换：`dsh` / `dsh-tools` `0.1.2-rc.1` → `0.3.0-rc.3`（`^0.3.0-0` 已预留整条 `0.3.x` 谱系），`cordis` `4.0.2` → `4.2.1`，`schemastery` `3.18.2` → `3.20.1`。0.3.0-rc.3 / 4.2.1 / 3.20.1 这一族不需要补比较子：`^0.3.0-0`、`^4.2.0-alpha.1`、`^3.20.0-alpha.1` 已经放行。宿主升到新的预发布族时，给 `package.json` 与 `package-lock.json` 根条目的 `peerDependencies` **各补一条该族的比较子**（semver 只放行「范围内存在同 `major.minor.patch` 三元组比较子」的预发布版本），再把版本加进 `test/host-peer-matrix.test.mjs` —— 任何受支持族丢了比较子、或两个文件不一致，它都会失败。
+受支持的宿主窗口 —— 自 0.3.28 起，`dsh` / `dsh-tools`（与 `engines.dsh`）声明单一范围 `>=0.2.2 <0.5.0`：从 0.2.2 起、到 0.5.0 之前（不含）的每一个宿主，覆盖整条 0.3.x 与 0.4.x 谱系。数值窗口内的预发布宿主（0.2.3-alpha.4、0.3.0-rc.3/4、0.4.0-alpha.1）一律放行 —— 宿主对 `engines.dsh` 的求值与 `verify:host` 都带 `includePrerelease: true`；下界 0.2.2 以下的旧族（0.1.x、0.2.0-rc.2、0.2.1-*、0.2.2-alpha/rc）与 0.5.0+ 在窗口外，`test/host-peer-matrix.test.mjs` 逐条判负钉住。`cordis` / `schemastery` 仍是**逐族比较子**：跳到新预发布族时，给 `package.json` 与 `package-lock.json` 根条目的 `peerDependencies` **各补一条同三元组 `^` 比较子**（semver 只放行「范围内存在同 `major.minor.patch` 三元组比较子」的预发布版本），再把版本钉进矩阵测试。
 
-同一份窗口还写在 `engines.dsh` 里，取值与 `@deepseek-ai/dsh` 的 peer 范围**完全一致**。原因是新核心（0.2.3-alpha.2 起）判定插件兼容性时**先读 `engines.dsh`**，只有它未声明才回落到逐个 peer —— 只写 peer 会被这套门禁跳过。改动 peer 范围时必须同步改 `engines.dsh`（`package.json` 与 lock 根条目各一处），`test/host-peer-matrix.test.mjs` 会检查两者一致且覆盖全部受支持宿主版本。想验证“向下兼容”时用 `npm run verify:host:legacy`：它拿仓库自带的旧 dev 副本（`dsh` 0.2.0-rc.2 / `cordis` 4.0.4 / `schemastery` 3.18.4）跑同一条检查。
+同一份窗口还写在 `engines.dsh` 里，取值与 `@deepseek-ai/dsh` 的 peer 范围**完全一致**。原因是新核心（0.2.3-alpha.2 起）判定插件兼容性时**先读 `engines.dsh`**，只有它未声明才回落到逐个 peer —— 只写 peer 会被这套门禁跳过。改动 peer 范围时必须同步改 `engines.dsh`（`package.json` 与 lock 根条目各一处），`test/host-peer-matrix.test.mjs` 会检查两者一致且覆盖全部受支持宿主版本。想验证“向下兼容”时用 `npm run verify:host:legacy`：它拿仓库自带的旧 dev 副本（`dsh` 0.2.0-rc.2 / `cordis` 4.0.4 / `schemastery` 3.18.4）跑同一条检查；自 0.3.28 起该副本落在窗口（`>=0.2.2 <0.5.0`）之下，运行会报出窗口边界而非通过。
 
 `npm test` 跑两类东西，两类都必须过：
 
@@ -238,15 +238,16 @@ npm run verify:models # 校验 14 个 GLB 的结构契约
   解释器没有 `numpy` 时，依赖 Python 的项会以
   **SKIP + 原因**出现，绝不会显示成通过。
 
-最近一次完整回归（**2026-12-24**，v0.3.27）的实测结论：`npm run check` 全通过；`npm test` 报 **62 项 ——
+最近一次完整回归（**2026-12-25**，v0.3.28）的实测结论：`npm run check` 全通过；`npm test` 报 **62 项 ——
 62 通过 / 0 失败 / 0 跳过** —— 34 个 Node 测试文件、17 项依赖 Python 的用例与 11 道门禁全部真实跑过
 （在受限沙箱里运行器起不了子进程：`spawnSync` 返回 `EPERM`，那些依赖 Python 的项会带原因降级为 SKIP）。
 `npm run verify:models` 接受全部 14 个 GLB（20.86 MB，0 条问题）。`npm run verify:host` 对 rc.3 宿主
 （Nonead DSH Desktop 4.0.1：`dsh` / `dsh-tools` 0.4.0-alpha.1、`cordis` 4.2.2-alpha.3、
 `schemastery` 3.20.2-alpha.3，从 `resources/app.asar` 读出）报告 **5/5 项（4 条 peer +
 `engines.dsh`）通过 + 89/89** 工具经宿主真实 DSL 注册、6 条面板路由齐全；rc.3 宿主
-（0.3.0-rc.3 / 4.2.1 / 3.20.1）与仓库旧 dev 副本（dsh 0.2.0-rc.2 / cordis 4.0.4 /
-schemastery 3.18.4）同一条检查也全部通过。**本版没有做端到端冒烟**：
+（0.3.0-rc.3 / 4.2.1 / 3.20.1）同一条检查也全部通过；仓库旧 dev 副本（dsh 0.2.0-rc.2 /
+cordis 4.0.4 / schemastery 3.18.4）自 0.3.28 起落在窗口（`>=0.2.2 <0.5.0`）之下，
+`verify:host:legacy` 会报出窗口边界而非通过。**本版没有做端到端冒烟**：
 面板交互未人工点验。此前的证据、复现命令与**真机未覆盖边界**见
 [docs/test-report-2026-10-28.md](./docs/test-report-2026-10-28.md)。
 

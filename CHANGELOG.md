@@ -8,6 +8,36 @@ history was archived verbatim to `CHANGELOG-archive.md`; the file was **removed 
 while preparing 0.1.1 (it is recoverable from the commit that imported the source, `4c91704`) and was
 never part of the published tarball.
 
+## [0.3.28] - 2026-12-25
+
+### Changed
+
+- **The supported host window for `dsh` / `dsh-tools` / `engines.dsh` is now a single range
+  `>=0.2.2 <0.5.0`** (user-set: 0.2.2 and above, including the 0.3.x and 0.4.x lines, below
+  0.5.0). The eleven-comparator `||` list is replaced; `cordis` / `schemastery` keep their
+  per-family comparator lists unchanged.
+- Prerelease hosts inside the numeric window (0.2.3-alpha.4, 0.3.0-rc.3/4, 0.4.0-alpha.1) are
+  admitted because `verify:host` now evaluates peers with `includePrerelease: true` — the same
+  parameters the host uses for `engines.dsh`. Families below 0.2.2 (0.1.x, 0.2.0-rc.2, 0.2.1-*,
+  0.2.2-alpha/rc) and 0.5.0+ leave the window; the matrix test asserts them **negative** so the
+  boundary cannot drift silently.
+- `test/host-peer-matrix.test.mjs` is rewritten around the two regimes: window packages must
+  declare the range verbatim and satisfy/reject the pinned version lists; comparator packages keep
+  the same-triple `^` assertions. `0.3.0-rc.4` is pinned as a supported family (verified by the
+  remote release session before the 0.3.27 publish).
+- The repository's legacy dev copy (`dsh` 0.2.0-rc.2) is now below the window: `verify:host:legacy`
+  reports the out-of-window boundary instead of a pass. Both READMEs updated.
+
+### Verified
+
+- `npm run check` exit 0; `npm test` **62/62** (0 failed, 0 skipped).
+- `verify:host` against the installed 0.4.0-alpha.1 host: **5/5 checks pass** (the 4 peer ranges +
+  `engines.dsh`, all evaluated against `>=0.2.2 <0.5.0`), **89/89** tools registered through the
+  host's real value-schema DSL, all six twin routes, the registration report and the `dsh.client` /
+  `__ModuleLoader__` bundle contract. Exit code 0.
+- Matrix test **8/8**: window semantics, lock/package agreement, engines-equals-peer pinning, and
+  real `satisfies` over every pinned family (with `includePrerelease` for the window packages).
+
 ## [0.3.27] - 2026-12-24
 
 ### Changed

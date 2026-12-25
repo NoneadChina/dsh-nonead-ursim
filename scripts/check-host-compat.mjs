@@ -323,8 +323,11 @@ else {
     const installed = hostManifest(hostModules, name)?.version
     if (installed === undefined) { fail(`peer ${name}`, '宿主未安装该包'); continue }
     if (declared === undefined) { note(`${name} 未声明 peer，宿主 ${installed}`); continue }
-    if (semver.satisfies(installed, declared)) pass(`peer ${name}`, `宿主 ${installed} 满足 ${declared}`)
-    else fail(`peer ${name}`, `宿主 ${installed} 不满足 ${declared}（预发布范围只匹配自身版本三元组，需为该版本族补一条）`)
+    // includePrerelease mirrors the host's own engines.dsh evaluation (see 1b): the dsh / dsh-tools
+    // window is a plain `>=X <Y` range, and bare satisfies would reject every prerelease host
+    // (0.2.3-alpha.4, 0.3.0-rc.3, 0.4.0-alpha.1) even though its numeric triple is inside it.
+    if (semver.satisfies(installed, declared, { includePrerelease: true })) pass(`peer ${name}`, `宿主 ${installed} 满足 ${declared}`)
+    else fail(`peer ${name}`, `宿主 ${installed} 不满足 ${declared}（窗口外；cordis/schemastery 的预发布族需为该族补一条同三元组比较子）`)
   }
 }
 
