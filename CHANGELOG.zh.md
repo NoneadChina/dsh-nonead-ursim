@@ -6,6 +6,39 @@
 那份代码库的版本编号。此前那段历史已原样归档到 `CHANGELOG-archive.zh.md`；该文件在准备 0.1.1 时
 **已从本仓库移除**（可从导入源码的那个提交 `4c91704` 取回），并且从未进入过发布包。
 
+## [0.4.1] - 2026-12-25
+
+### 修复
+
+- **自动探测现在能找到 DSH Desktop 4.x 随附的内置 Python。** `lib/python-bin.js` 过去只查旧的
+  `<DSH_HOME>/dsh-runtimes/<runtime>/dependencies/python/` 布局，而 Desktop 4.x 没有这个目录 ——
+  它的运行时位于安装目录下
+  `<安装目录>/resources/runtime/<arch>/<runtime>/dependencies/python/`。因此在 PATH 上的
+  `python` / `py -3` 是不带 `numpy` 的 Python 3.12 的机器上，尽管 Desktop 自带了可用的解释器，
+  仿真开关仍会报「找不到可用的 Python 解释器」。
+- `desktopResourcesDirs` 从宿主线索定位安装目录 —— `process.execPath`（Desktop 以 Node 方式运行
+  插件时即 Desktop 可执行文件）、`process.resourcesPath` 以及 `DSH_INSTALL_DIR` /
+  `DSH_NODE_EXECUTABLE` / `DSH_DESKTOP_NODE_EXECUTABLE` 环境变量；
+  `desktopRuntimeCandidates` 枚举 `<resources>/runtime/<arch>/<runtime>/dependencies/python/`
+  （Windows 为 `python.exe`，其它平台为 `bin/python3`），优先宿主架构，且只保留实际存在的路径。
+  旧的 `<DSH_HOME>/dsh-runtimes` 候选仍排在前面；显式钉死的 `pythonBin` 仍绝不回退到任何候选。
+  解析缓存键现在包含这些宿主线索。
+- `AUTO_PYTHON` 的错误提示现在同时列出两代内置运行时布局。
+
+### 验证
+
+- `node --test test/python-bin.test.mjs`：21 个用例全部通过，覆盖分别凭各条宿主线索定位 Desktop 4.x
+  资源目录、旧布局优先、资源缺失，以及缓存随线索失效。
+- 在真实 Desktop 进程里实测自动探测（`ELECTRON_RUN_AS_NODE`，清掉 `PYTHON*` / `DSH_*` 解释器线索，
+  `DSH_HOME` 指向不存在的目录）：仅凭 `process.execPath` 就解析到 Desktop 内置 Python 3.12
+  （来源：DSH 内置运行时）。
+- `npm run check` 退出码 0；`npm test` **62/62**（0 失败 / 0 跳过）；`verify:models` 14 个 GLB /
+  20.86 MB / 0 条问题；`verify:host` 对已安装宿主 5/5 项通过、89/89 工具注册成功。
+- 在受影响的本机上，把 profile 的 `nonead-ursim.config.pythonBin` 指向 Desktop 内置解释器并热重载后，
+  宿主工具 `ursim_ping` 返回 `pong` 与 `{"python":"3.12.14","urbasic":true}`；随后 `ursim_sim_start`
+  成功开启离线 UR5e 仿真（`127.0.0.1`），返回 `simulated: true` / `active: true`。未做 GUI 面板人工点验，
+  也未连接真机。
+
 ## [0.3.28] - 2026-12-25
 
 ### 变更

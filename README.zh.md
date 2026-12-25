@@ -188,8 +188,14 @@ pip install -r requirements.txt
 
 **缺省的 `python` 表示「自动探测」，不是「必须有一个叫 python 的可执行文件」**：插件按顺序探测
 `DSH_URSIM_PYTHON` → `UR_PYTHON` → `PYTHON` → `python3` → `python` → `py -3`（Windows；先解析成它
-真正要跑的 `sys.executable`）→ `<DSH_HOME>/dsh-runtimes/<runtime>/dependencies/python/` 下的 DSH
-内置运行时，只接受能启动、能 `import numpy`、版本 ≥ 3.8 的解释器。Windows 上 `python` 是 Microsoft
+真正要跑的 `sys.executable`）→ DSH 内置运行时（两代布局都认），只接受能启动、能 `import numpy`、
+版本 ≥ 3.8 的解释器。内置运行时先查旧布局 `<DSH_HOME>/dsh-runtimes/<runtime>/dependencies/python/`，
+再查 DSH Desktop 4.x 安装目录下的
+`<安装目录>/resources/runtime/<arch>/<runtime>/dependencies/python/python.exe`（及其它平台对应的
+`bin/python3`）。Desktop 布局从宿主线索定位安装目录：`process.execPath`（Desktop 以
+`ELECTRON_RUN_AS_NODE` 运行插件时就是 Desktop 可执行文件）、`process.resourcesPath`，以及
+`DSH_INSTALL_DIR` / `DSH_NODE_EXECUTABLE` / `DSH_DESKTOP_NODE_EXECUTABLE` 环境变量；旧的
+`<DSH_HOME>/dsh-runtimes` 仍排在 Desktop 安装目录候选之前。Windows 上 `python` 是 Microsoft
 Store 执行别名桩时，仿真开关就是靠这条链路才能用 —— 那个桩只打印「Python was not found…」并以
 **9009** 退出，旧版本会把这件事报成 `UR worker exited (code=9009)`。
 
@@ -238,17 +244,22 @@ npm run verify:models # 校验 14 个 GLB 的结构契约
   解释器没有 `numpy` 时，依赖 Python 的项会以
   **SKIP + 原因**出现，绝不会显示成通过。
 
-最近一次完整回归（**2026-12-25**，v0.3.28）的实测结论：`npm run check` 全通过；`npm test` 报 **62 项 ——
+最近一次完整回归（**2026-12-25**，v0.4.1）的实测结论：`npm run check` 全通过；`npm test` 报 **62 项 ——
 62 通过 / 0 失败 / 0 跳过** —— 34 个 Node 测试文件、17 项依赖 Python 的用例与 11 道门禁全部真实跑过
 （在受限沙箱里运行器起不了子进程：`spawnSync` 返回 `EPERM`，那些依赖 Python 的项会带原因降级为 SKIP）。
+本版把 `test/python-bin.test.mjs` 扩到 21 个用例（新增 Desktop 4.x 内置运行时定位、旧布局优先、
+目录缺失、缓存键随宿主线索变化等回归）；另用真实 Desktop 进程（`ELECTRON_RUN_AS_NODE`，清洁环境变量、
+不存在的 `DSH_HOME`）验证自动探测仅凭 `process.execPath` 就能解析到 Desktop 内置 Python 3.12。
 `npm run verify:models` 接受全部 14 个 GLB（20.86 MB，0 条问题）。`npm run verify:host` 对 rc.3 宿主
 （Nonead DSH Desktop 4.0.1：`dsh` / `dsh-tools` 0.4.0-alpha.1、`cordis` 4.2.2-alpha.3、
 `schemastery` 3.20.2-alpha.3，从 `resources/app.asar` 读出）报告 **5/5 项（4 条 peer +
 `engines.dsh`）通过 + 89/89** 工具经宿主真实 DSL 注册、6 条面板路由齐全；rc.3 宿主
-（0.3.0-rc.3 / 4.2.1 / 3.20.1）同一条检查也全部通过；仓库旧 dev 副本（dsh 0.2.0-rc.2 /
+（0.3.0-rc.3 / 4.2.1 / 3.20.1）在 0.3.28 的检查中同样全部通过；仓库旧 dev 副本（dsh 0.2.0-rc.2 /
 cordis 4.0.4 / schemastery 3.18.4）自 0.3.28 起落在窗口（`>=0.2.2 <0.5.0`）之下，
 `verify:host:legacy` 会报出窗口边界而非通过。**本版没有做端到端冒烟**：
-面板交互未人工点验。此前的证据、复现命令与**真机未覆盖边界**见
+面板交互未人工点验，也未连接真机；本机用 profile 的 `pythonBin` 覆盖指向 Desktop 内置解释器后，
+经宿主工具 `ursim_ping` 实测返回 `pong`，随后 `ursim_sim_start` 开启离线 UR5e 仿真返回
+`simulated` / `active` 均为 `true`。此前的证据、复现命令与**真机未覆盖边界**见
 [docs/test-report-2026-10-28.md](./docs/test-report-2026-10-28.md)。
 
 > `scripts/pdf-extract2.py`：**只用标准库**从 `ScriptManual/*.pdf` 抽文本到

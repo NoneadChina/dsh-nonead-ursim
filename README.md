@@ -201,9 +201,16 @@ pip install -r requirements.txt
 
 The **default `python` means auto-detect**, not “the executable named python must exist”: the plugin
 probes, in order, `DSH_URSIM_PYTHON` → `UR_PYTHON` → `PYTHON` → `python3` → `python` → `py -3`
-(Windows; resolved to the real `sys.executable`) → the DSH desktop runtime under
-`<DSH_HOME>/dsh-runtimes/<runtime>/dependencies/python/`, and only accepts an interpreter that
-starts, imports `numpy`, and is Python ≥ 3.8. This is what keeps the simulation switch working on
+(Windows; resolved to the real `sys.executable`) → a bundled DSH runtime in either layout, and only
+accepts an interpreter that starts, imports `numpy`, and is Python ≥ 3.8. Bundled runtimes are looked
+up first in the legacy layout `<DSH_HOME>/dsh-runtimes/<runtime>/dependencies/python/`, then in the
+DSH Desktop 4.x install tree at
+`<install-dir>/resources/runtime/<arch>/<runtime>/dependencies/python/python.exe` (or `bin/python3` on
+other platforms). The Desktop layout is located from host clues: `process.execPath` (the Desktop
+executable when it runs the plugin as Node), `process.resourcesPath`, and the `DSH_INSTALL_DIR` /
+`DSH_NODE_EXECUTABLE` / `DSH_DESKTOP_NODE_EXECUTABLE` environment variables; the legacy
+`<DSH_HOME>/dsh-runtimes` candidates still come before the Desktop install-tree ones. This is what
+keeps the simulation switch working on
 Windows machines where `python` is the Microsoft Store App Execution Alias stub: that stub exits
 **9009** with “Python was not found…”, which used to surface as `UR worker exited (code=9009)`.
 
@@ -251,18 +258,26 @@ npm run verify:models # validate the structural contract of the 14 GLBs
   sides by *parsing* them (the snapshot that carries `op` for every tool, and `ast` for the handler),
   so parameter names, required-ness and types are all cross-checked.
 
-The most recent full run (**2026-12-25**, v0.3.28): `npm run check` green; `npm test` reports **62 items —
+The most recent full run (**2026-12-25**, v0.4.1): `npm run check` green; `npm test` reports **62 items —
 62 passed / 0 failed / 0 skipped** — the 34 Node test files, the 17 Python-dependent items and the 11
 gates all ran for real (inside a restricted sandbox this runner cannot spawn child processes —
 `spawnSync` returns `EPERM` — so the Python-dependent items degrade to SKIP with the reason recorded).
+This release extends `test/python-bin.test.mjs` to 21 cases (Desktop 4.x bundled-runtime discovery,
+legacy-layout precedence, missing directories, and cache-key invalidation on host clues); the
+auto-detection was also verified inside a real Desktop process (`ELECTRON_RUN_AS_NODE`, cleaned
+environment, non-existent `DSH_HOME`), where `process.execPath` alone resolved the Desktop-bundled
+Python 3.12.
 `npm run verify:models` accepts all 14 GLB files (20.86 MB, zero findings). `npm run verify:host`
 against the host installed on this machine — Nonead DSH Desktop 4.0.1 with `dsh` / `dsh-tools`
 **0.4.0-alpha.1**, `cordis` **4.2.2-alpha.3**, `schemastery` **3.20.2-alpha.3** — reports **5/5 checks
 (4 peer ranges + `engines.dsh`) and 89/89** tools registered through the host's real DSL, with all six
-panel routes; the rc.3 host (0.3.0-rc.3 / 4.2.1 / 3.20.1) passes the same check as well, and the
+panel routes; the rc.3 host (0.3.0-rc.3 / 4.2.1 / 3.20.1) passed the same check in 0.3.28, and the
 repository's legacy dev copy (dsh 0.2.0-rc.2 / cordis 4.0.4 / schemastery 3.18.4) now sits below the
 declared window (`>=0.2.2 <0.5.0`), so `verify:host:legacy` reports the boundary instead. **No end-to-end
-smoke run this time**: the panel was not clicked through by hand. Earlier evidence, the reproduction
+smoke run this time**: the panel was not clicked through by hand and no real robot was connected; on
+this machine the host tool `ursim_ping` returned `pong` after the profile's `pythonBin` override was
+pointed at the Desktop-bundled interpreter, and `ursim_sim_start` then enabled the offline UR5e
+simulation with `simulated` / `active` both `true`. Earlier evidence, the reproduction
 commands and the **true-robot coverage boundary** are recorded in
 [docs/test-report-2026-10-28.md](./docs/test-report-2026-10-28.md).
 

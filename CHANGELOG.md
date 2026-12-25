@@ -8,6 +8,40 @@ history was archived verbatim to `CHANGELOG-archive.md`; the file was **removed 
 while preparing 0.1.1 (it is recoverable from the commit that imported the source, `4c91704`) and was
 never part of the published tarball.
 
+## [0.4.1] - 2026-12-25
+
+### Fixed
+
+- **Auto-detection now finds the bundled Python shipped with DSH Desktop 4.x.** `lib/python-bin.js`
+  only searched the legacy `<DSH_HOME>/dsh-runtimes/<runtime>/dependencies/python/` layout, which does
+  not exist in Desktop 4.x — its runtime lives under the install directory at
+  `<install-dir>/resources/runtime/<arch>/<runtime>/dependencies/python/`. On a machine whose PATH
+  `python` / `py -3` are Python 3.12 without `numpy`, the simulation switch therefore failed with
+  “找不到可用的 Python 解释器” even though Desktop ships a suitable interpreter.
+- `desktopResourcesDirs` locates the install tree from host clues — `process.execPath` (the Desktop
+  executable when it runs the plugin as Node), `process.resourcesPath`, and the `DSH_INSTALL_DIR` /
+  `DSH_NODE_EXECUTABLE` / `DSH_DESKTOP_NODE_EXECUTABLE` environment variables — and
+  `desktopRuntimeCandidates` enumerates `<resources>/runtime/<arch>/<runtime>/dependencies/python/`
+  (`python.exe` on Windows, `bin/python3` elsewhere), preferring the host arch and keeping only
+  paths that exist. Legacy `<DSH_HOME>/dsh-runtimes` candidates stay first; a pinned `pythonBin`
+  still never falls back to any candidate. The resolver cache key now includes the host clues.
+- The `AUTO_PYTHON` error message now names both bundled-runtime layouts.
+
+### Verified
+
+- `node --test test/python-bin.test.mjs`: 21 cases pass, including Desktop 4.x resource discovery
+  via each host clue, legacy-first precedence, missing resources, and cache invalidation.
+- Auto-detection exercised in a real Desktop process (`ELECTRON_RUN_AS_NODE`, cleaned `PYTHON*` /
+  `DSH_*` interpreter clues, non-existent `DSH_HOME`): `process.execPath` alone resolved the
+  Desktop-bundled Python 3.12 (`source: DSH 内置运行时`).
+- `npm run check` exit 0; `npm test` **62/62** (0 failed, 0 skipped); `verify:models` 14 GLB files /
+  20.86 MB / 0 findings; `verify:host` 5/5 checks and 89/89 tools registered on the installed host.
+- On the affected machine, after the profile's `nonead-ursim.config.pythonBin` was pointed at the
+  Desktop-bundled interpreter and hot-reloaded, the host tool `ursim_ping` returned `pong` with
+  `{"python":"3.12.14","urbasic":true}`; `ursim_sim_start` then enabled the offline UR5e simulation
+  (`127.0.0.1`) and returned `simulated: true` / `active: true`. No GUI panel click-through and no
+  real robot were exercised.
+
 ## [0.3.28] - 2026-12-25
 
 ### Changed

@@ -209,3 +209,243 @@ test('dshHomeOf：DSH_HOME 优先，缺省 ~/.dsh', () => {
   assert.equal(dshHomeOf({ DSH_HOME: 'D:\\data' }), 'D:\\data');
   assert.match(dshHomeOf({}), /[\\/]\.dsh$/);
 });
+
+/**
+ * 造一份假的 DSH Desktop 4.x 安装布局：
+ *   C:\Program Files\Nonead DSH Desktop\resources\runtime\x64\primary-runtime\dependencies\python\python.exe
+ * 其中还放了一个不含解释器的 office-skills 运行时，用来验证只收真实存在的解释器。
+ */
+function desktopLayout() {
+  const root = join('C:', 'Program Files', 'Nonead DSH Desktop');
+  const exe = join(root, 'Nonead DSH Desktop.exe');
+  const resources = join(root, 'resources');
+  const runtimeRoot = join(resources, 'runtime');
+  const archDir = join(runtimeRoot, 'x64');
+  const bundled = join(archDir, 'primary-runtime', 'dependencies', 'python', 'python.exe');
+  const fake = fakeSpawn({
+    python3: STORE_STUB,
+    python: STORE_STUB,
+    py: { status: 1, stdout: '', stderr: 'Unable to create process using py\n' },
+    [bundled]: OK('3.12'),
+  });
+  const deps = {
+    spawn: fake.spawn,
+    // 默认不含任何指向这份安装的线索；由各子用例自行添加。
+    execPath: join(root, 'unrelated.exe'),
+    resourcesPath: '',
+    exists: (p) => p === bundled,
+    readdir: (p) => {
+      if (p === runtimeRoot) return ['x64'];
+      if (p === archDir) return ['office-skills', 'primary-runtime'];
+      throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+    },
+  };
+  return { root, exe, resources, runtimeRoot, archDir, bundled, deps };
+}
+
+test('解析：DSH Desktop 4.x 的内置运行时可通过多种宿主线索定位', async (t) => {
+  const home = join('C:', 'fake-home');
+  const cases = [
+    {
+      name: 'process.execPath（Desktop exe 同级 resources）',
+      env: () => ({}),
+      deps: (l) => ({ execPath: l.exe }),
+    },
+    {
+      name: 'env DSH_INSTALL_DIR=<resources>/app.asar',
+      env: (l) => ({ DSH_INSTALL_DIR: join(l.resources, 'app.asar') }),
+      deps: () => ({}),
+    },
+    {
+      name: 'env DSH_INSTALL_DIR 直接是 resources 目录',
+      env: (l) => ({ DSH_INSTALL_DIR: l.resources }),
+      deps: () => ({}),
+    },
+    {
+      name: 'env DSH_NODE_EXECUTABLE',
+      env: (l) => ({ DSH_NODE_EXECUTABLE: l.exe }),
+      deps: () => ({}),
+    },
+    {
+      name: 'env DSH_DESKTOP_NODE_EXECUTABLE',
+      env: (l) => ({ DSH_DESKTOP_NODE_EXECUTABLE: l.exe }),
+      deps: () => ({}),
+    },
+    {
+      name: 'deps.resourcesPath（Electron resourcesPath）',
+      env: () => ({}),
+      deps: (l) => ({ resourcesPath: l.resources }),
+    },
+  ];
+
+  for (const c of cases) {
+    await t.test(c.name, () => {
+      clearPythonBinCache();
+      const l = desktopLayout();
+      const env = { DSH_HOME: home, ...c.env(l) };
+      const deps = { ...l.deps, ...c.deps(l) };
+      const resolved = resolvePythonBin({ configured: AUTO_PYTHON, env, platform: 'win32', deps });
+      assert.equal(resolved.bin, l.bundled);
+      assert.equal(resolved.version, '3.12');
+      assert.equal(resolved.source, 'DSH 内置运行时');
+      clearPythonBinCache();
+    });
+  }
+});
+
+test('解析：非 Windows 的 Desktop 运行时使用 dependencies/python/bin/python3', () => {
+  clearPythonBinCache();
+  const root = join('C:', 'opt', 'dsh-desktop');
+  const resources = join(root, 'resources');
+  const runtimeRoot = join(resources, 'runtime');
+  const archDir = join(runtimeRoot, 'arm64');
+  const bundled = join(archDir, 'primary-runtime', 'dependencies', 'python', 'bin', 'python3');
+  const { spawn } = fakeSpawn({
+    python3: STORE_STUB,
+    python: STORE_STUB,
+    [bundled]: OK('3.11'),
+  });
+  const resolved = resolvePythonBin({
+    configured: AUTO_PYTHON,
+    env: { DSH_HOME: join('C:', 'fake-home'), DSH_INSTALL_DIR: join(resources, 'app.asar') },
+    platform: 'linux',
+    deps: {
+      spawn,
+      execPath: join(root, 'unrelated'),
+      resourcesPath: '',
+      exists: (p) => p === bundled,
+      readdir: (p) => {
+        if (p === runtimeRoot) return ['arm64'];
+        if (p === archDir) return ['primary-runtime'];
+        throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+      },
+    },
+  });
+  assert.equal(resolved.bin, bundled);
+  assert.equal(resolved.source, 'DSH 内置运行时');
+  assert.equal(resolved.version, '3.11');
+  clearPythonBinCache();
+});
+
+test('解析：旧 <DSH_HOME>/dsh-runtimes 仍排在 Desktop 安装目录运行时之前', () => {
+  clearPythonBinCache();
+  const home = join('C:', 'fake-home');
+  const legacyRoot = join(home, 'dsh-runtimes');
+  const legacy = join(legacyRoot, 'rt-1', 'dependencies', 'python', 'python.exe');
+  const l = desktopLayout();
+  const { spawn } = fakeSpawn({
+    python3: STORE_STUB,
+    python: STORE_STUB,
+    py: { status: 1, stdout: '', stderr: 'Unable to create process using py\n' },
+    [legacy]: OK('3.10'),
+    [l.bundled]: OK('3.12'),
+  });
+  const deps = {
+    spawn,
+    execPath: join(l.root, 'unrelated.exe'),
+    resourcesPath: '',
+    exists: (p) => p === legacy || p === l.bundled,
+    readdir: (p) => {
+      if (p === legacyRoot) return ['rt-1'];
+      if (p === l.runtimeRoot) return ['x64'];
+      if (p === l.archDir) return ['primary-runtime'];
+      throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+    },
+  };
+  const resolved = resolvePythonBin({
+    configured: AUTO_PYTHON,
+    env: { DSH_HOME: home, DSH_INSTALL_DIR: join(l.resources, 'app.asar') },
+    platform: 'win32',
+    deps,
+  });
+  assert.equal(resolved.bin, legacy);
+  assert.equal(resolved.version, '3.10');
+  assert.equal(resolved.source, 'DSH 内置运行时');
+  clearPythonBinCache();
+});
+
+test('解析：Desktop 资源目录不存在，或目录里没有解释器时不产生候选、不抛别的错', () => {
+  clearPythonBinCache();
+  const root = join('C:', 'Nowhere');
+  const resources = join(root, 'resources');
+  const runtimeRoot = join(resources, 'runtime');
+  const archDir = join(runtimeRoot, 'x64');
+  const { spawn } = fakeSpawn({
+    python3: STORE_STUB,
+    python: STORE_STUB,
+    py: { status: 1, stdout: '', stderr: 'Unable to create process using py\n' },
+  });
+  assert.throws(
+    () =>
+      resolvePythonBin({
+        configured: AUTO_PYTHON,
+        env: { DSH_HOME: join('C:', 'fake-home'), DSH_INSTALL_DIR: join(resources, 'app.asar') },
+        platform: 'win32',
+        deps: {
+          spawn,
+          execPath: join(root, 'unrelated.exe'),
+          resourcesPath: '',
+          exists: () => false, // 目录在，但解释器不存在；验证 exists 过滤
+          readdir: (p) => {
+            if (p === runtimeRoot) return ['x64'];
+            if (p === archDir) return ['primary-runtime'];
+            throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+          },
+        },
+      }),
+    (error) => {
+      assert.equal(error.code, 'PYTHON_NOT_FOUND');
+      assert.ok(
+        !error.tried.some((line) => line.startsWith('DSH 内置运行时')),
+        '不存在的内置解释器不应进入候选/尝试清单',
+      );
+      return true;
+    },
+  );
+  clearPythonBinCache();
+});
+
+test('解析：缓存区分不同的 Desktop 运行时线索', () => {
+  clearPythonBinCache();
+  const home = join('C:', 'fake-home');
+  const root = join('C:', 'opt', 'dsh-desktop');
+  const resources = join(root, 'resources');
+  const runtimeRoot = join(resources, 'runtime');
+  const archDir = join(runtimeRoot, 'x64');
+  const bundled = join(archDir, 'primary-runtime', 'dependencies', 'python', 'python.exe');
+  const baseDeps = { execPath: join(root, 'unrelated.exe'), resourcesPath: '' };
+
+  // 第一次：线索指向一个没有内置运行时的位置，PATH 上的 python3 可用。
+  const first = fakeSpawn({ python3: OK('3.10') });
+  const r1 = resolvePythonBin({
+    configured: AUTO_PYTHON,
+    env: { DSH_HOME: home, DSH_INSTALL_DIR: join('C:', 'other', 'app.asar') },
+    platform: 'win32',
+    deps: { ...baseDeps, spawn: first.spawn, exists: () => false, readdir: () => {
+      throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+    } },
+  });
+  assert.equal(r1.bin, 'python3');
+
+  // 第二次：同一配置/DSH_HOME，但 DSH_INSTALL_DIR 改指向带内置运行时的安装 —— 不应复用上次缓存。
+  const second = fakeSpawn({ [bundled]: OK('3.12') });
+  const r2 = resolvePythonBin({
+    configured: AUTO_PYTHON,
+    env: { DSH_HOME: home, DSH_INSTALL_DIR: join(resources, 'app.asar') },
+    platform: 'win32',
+    deps: {
+      ...baseDeps,
+      spawn: second.spawn,
+      exists: (p) => p === bundled,
+      readdir: (p) => {
+        if (p === runtimeRoot) return ['x64'];
+        if (p === archDir) return ['primary-runtime'];
+        throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+      },
+    },
+  });
+  assert.equal(r2.bin, bundled);
+  assert.equal(r2.version, '3.12');
+  assert.equal(r2.source, 'DSH 内置运行时');
+  clearPythonBinCache();
+});
