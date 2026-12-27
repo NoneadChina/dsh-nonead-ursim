@@ -8,6 +8,35 @@ history was archived verbatim to `CHANGELOG-archive.md`; the file was **removed 
 while preparing 0.1.1 (it is recoverable from the commit that imported the source, `4c91704`) and was
 never part of the published tarball.
 
+## [0.4.3] - 2026-12-27
+
+### Changed
+
+- **Adapted to the DSH 0.4.0-rc.1 host family.** The current npm prerelease of
+  `@deepseek-ai/dsh` / `dsh-tools`, **0.4.0-rc.1**, ships `cordis ~4.3.0` (resolved
+  **4.3.0**) and `schemastery ~3.21.0` (resolved **3.21.0**) — two new triples. The
+  supported window for `dsh` / `dsh-tools` / `engines.dsh` stays **`>=0.2.2 <0.5.0`**
+  (user-set since 0.3.28: below 0.5.0); 0.4.0-rc.1 is inside it and needs no range change.
+  Per the established convention, `cordis` / `schemastery` each gain **one same-triple `^`
+  comparator** (`^4.3.0`, `^3.21.0`) in `package.json` and the root `peerDependencies` of
+  `package-lock.json`, pinning rc.1's two new families explicitly.
+- `test/host-peer-matrix.test.mjs` pins the new families: `0.4.0-rc.1` (dsh / dsh-tools,
+  admitted in-window), `4.3.0` (cordis), `3.21.0` (schemastery).
+- No lib code changes: the plugin only consumes `schemastery` and `dsh-tools`' `defineTool`
+  with no host-version branching; 0.4.0-alpha.1 → 0.4.0-rc.1 is the same line, so the
+  value-schema DSL and the route / bundle contracts are unchanged (verified below).
+
+### Verified
+
+- `scripts/check-host-compat.mjs` against an npm-installed **0.4.0-rc.1 host** (cordis
+  4.3.0 / schemastery 3.21.0 / dsh-tools 0.4.0-rc.1): **5/5 checks pass** (4 peer ranges +
+  `engines.dsh`), **89/89** tools registered through the host's real value-schema DSL, all
+  six twin routes, the registration report and the `dsh.client` / `__ModuleLoader__` bundle
+  contract — exit code 0.
+- `npm run verify:host` re-run against the installed **0.4.0-alpha.1 host** (Nonead DSH
+  Desktop 4.0.1): still all green — the new comparators only widen the declaration.
+- `npm run check` exit 0; `npm test` **62 items — 62 passed / 0 failed / 0 skipped**.
+
 ## [0.4.1] - 2026-12-25
 
 ### Fixed

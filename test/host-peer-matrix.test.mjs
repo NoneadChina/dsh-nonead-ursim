@@ -11,9 +11,10 @@
 // 0.3.28 起 dsh / dsh-tools 改用**单一窗口范围** `>=0.2.2 <0.5.0`（用户指定：0.2.2 及以上、
 // 含 0.3.x 与 0.4.x、小于 0.5.0）。semver 的裸范围不放行预发布，所以求值一律带
 // `includePrerelease: true` —— 与宿主对 engines.dsh 的求值参数一致（见 check-host-compat.mjs 1b），
-// 窗口内的预发布宿主（0.2.3-alpha.4、0.3.0-rc.3/4、0.4.0-alpha.1）因此全部放行；
+// 窗口内的预发布宿主（0.2.3-alpha.4、0.3.0-rc.3/4、0.4.0-alpha.1、0.4.0-rc.1）因此全部放行；
 // 窗口下界以下的旧族（0.1.x、0.2.0-rc.2、0.2.1-*、0.2.2-alpha/rc）明确判负。
-// cordis / schemastery 没有这种窗口语义，仍是**逐族比较子**：每来一个预发布族补一条同三元组 `^`。
+// cordis / schemastery 没有这种窗口语义，仍是**逐族比较子**：每来一个新族补一条同三元组 `^`
+// （0.4.3 起含正式版新三元组 —— rc.1 宿主的 4.3.0 / 3.21.0 即显式钉住）。
 //
 // 本测试把两套语义都钉死：
 //   1. lock 根条目的 peerDependencies / engines 必须与 package.json 完全一致（只改一处会漏）；
@@ -23,7 +24,8 @@
 //   4. 仓库里有 semver 时，逐个版本做真实 `satisfies`，把上面的推理再验一遍。
 //
 // 新增宿主版本时：dsh 族只需确认落在窗口内（跨出 0.5.0 才改范围）；cordis / schemastery 跳到新
-// 预发布族时，给 package.json **和** package-lock.json 的范围各补一条比较子，再把版本加进
+// 族时（预发布族是三元组规则的硬要求；正式版新三元组也显式补，如 0.4.3 的 ^4.3.0 / ^3.21.0），
+// 给 package.json **和** package-lock.json 的范围各补一条比较子，再把版本加进
 // SUPPORTED_HOST_VERSIONS，然后跑 `npm run verify:host` 对真宿主复核。
 //
 // 运行：node --test test/host-peer-matrix.test.mjs
@@ -61,10 +63,13 @@ const SUPPORTED_HOST_VERSIONS = {
   // 0.4.0-alpha.1：本机已装宿主（Nonead DSH Desktop 4.0.1，由 nonead-dsh-desktop-essentials
   //        b1f569e0 构建）实测 —— dsh/dsh-tools 0.4.0-alpha.1、cordis 4.2.2-alpha.3、
   //        schemastery 3.20.2-alpha.3，verify:host 5/5 + 89/89。
-  '@deepseek-ai/dsh': ['0.2.2', '0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3-alpha.4', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0', '0.4.0-alpha.1', '0.4.0'],
-  '@deepseek-ai/dsh-tools': ['0.2.2', '0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3-alpha.4', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0', '0.4.0-alpha.1', '0.4.0'],
-  '@deepseek-ai/cordis': ['4.0.2', '4.0.4', '4.0.5-alpha.2', '4.0.6-alpha.2', '4.1.0', '4.2.0-alpha.1', '4.2.0-alpha.2', '4.2.0-alpha.3', '4.2.1', '4.2.2-alpha.3', '4.2.2'],
-  '@deepseek-ai/schemastery': ['3.18.2', '3.18.4', '3.18.5-alpha.2', '3.18.6-alpha.2', '3.19.0', '3.20.0-alpha.1', '3.20.0-alpha.2', '3.20.0-alpha.3', '3.20.1', '3.20.2-alpha.3', '3.20.2'],
+  // 0.4.0-rc.1：npm 现行 0.4.x 候选版（0.4.3 适配）—— 随附 cordis ~4.3.0（实装 4.3.0）、
+  //        schemastery ~3.21.0（实装 3.21.0）；对 npm 现装的 rc.1 宿主实测
+  //        verify:host 5/5 + 89/89（cordis / schemastery 各补 ^4.3.0 / ^3.21.0 比较子）。
+  '@deepseek-ai/dsh': ['0.2.2', '0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3-alpha.4', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0', '0.4.0-alpha.1', '0.4.0-rc.1', '0.4.0'],
+  '@deepseek-ai/dsh-tools': ['0.2.2', '0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3-alpha.4', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0', '0.4.0-alpha.1', '0.4.0-rc.1', '0.4.0'],
+  '@deepseek-ai/cordis': ['4.0.2', '4.0.4', '4.0.5-alpha.2', '4.0.6-alpha.2', '4.1.0', '4.2.0-alpha.1', '4.2.0-alpha.2', '4.2.0-alpha.3', '4.2.1', '4.2.2-alpha.3', '4.2.2', '4.3.0'],
+  '@deepseek-ai/schemastery': ['3.18.2', '3.18.4', '3.18.5-alpha.2', '3.18.6-alpha.2', '3.19.0', '3.20.0-alpha.1', '3.20.0-alpha.2', '3.20.0-alpha.3', '3.20.1', '3.20.2-alpha.3', '3.20.2', '3.21.0'],
 }
 
 /**

@@ -6,6 +6,31 @@
 那份代码库的版本编号。此前那段历史已原样归档到 `CHANGELOG-archive.zh.md`；该文件在准备 0.1.1 时
 **已从本仓库移除**（可从导入源码的那个提交 `4c91704` 取回），并且从未进入过发布包。
 
+## [0.4.3] - 2026-12-27
+
+### 变更
+
+- **适配 DSH 0.4.0-rc.1 宿主族。** npm 现行的 `@deepseek-ai/dsh` / `dsh-tools` 候选版
+  **0.4.0-rc.1** 随附 `cordis ~4.3.0`（实装 **4.3.0**）与 `schemastery ~3.21.0`（实装
+  **3.21.0**）—— 两个新三元组。`dsh` / `dsh-tools` / `engines.dsh` 的支持窗口保持
+  **`>=0.2.2 <0.5.0`**（0.3.28 起、用户指定：小于 0.5.0），0.4.0-rc.1 落在窗口内、无需改动；
+  `cordis` / `schemastery` 按惯例在 `package.json` 与 lock 根条目的 `peerDependencies`
+  **各补一条同三元组 `^` 比较子**（`^4.3.0`、`^3.21.0`），显式钉住 rc.1 宿主的两个新族。
+- `test/host-peer-matrix.test.mjs` 钉住新族：`0.4.0-rc.1`（dsh / dsh-tools，窗口内放行）、
+  `4.3.0`（cordis）、`3.21.0`（schemastery）。
+- lib 代码零改动：插件只消费 `schemastery` 与 `dsh-tools` 的 `defineTool`，没有宿主版本分支；
+  0.4.0-alpha.1 → 0.4.0-rc.1 同谱系，value-schema DSL 与路由 / bundle 契约不变（实测见下）。
+
+### 验证
+
+- 用 npm 现装的 **0.4.0-rc.1 宿主**（cordis 4.3.0 / schemastery 3.21.0 / dsh-tools 0.4.0-rc.1）
+  跑 `scripts/check-host-compat.mjs`：**5/5 项通过**（4 条 peer + `engines.dsh`）、**89/89**
+  工具经宿主真实 value-schema DSL 注册、六条 twin 路由、注册上报与 `dsh.client` /
+  `__ModuleLoader__` bundle 契约全部通过，退出码 0。
+- 对本机已装 **0.4.0-alpha.1** 宿主（Nonead DSH Desktop 4.0.1）复跑 `npm run verify:host`：
+  同样全部通过 —— 新增比较子只放宽声明，不影响旧族判定。
+- `npm run check` 退出码 0；`npm test` **62 项 —— 62 通过 / 0 失败 / 0 跳过**。
+
 ## [0.4.1] - 2026-12-25
 
 ### 修复
